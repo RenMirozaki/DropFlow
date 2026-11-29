@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DropFlow — интернет-магазин</title>
-    <link rel="icon" type="image/png" href="images/logo.png">
+    <title>DropFlow — Товары, которые делают дом</title>
+    <link rel="icon" type="image/png" href="images/logo1.png">
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 </head>
@@ -23,8 +23,14 @@
             <a href="#" data-page="contacts">Контакты</a>
         </nav>
         <div class="header-actions">
-            <button class="btn-ghost" id="favBtn"><img src="images/heart-empty.png" alt="Избранное" class="icon-img"><span class="badge" id="favCount">0</span></button>
-            <button class="btn-ghost" id="cartBtn"><img src="images/cart.png" alt="Корзина" class="icon-img"><span class="badge" id="cartCount">0</span></button>
+            <button class="btn-ghost" id="favBtn" title="Избранное">
+                <img class="icon-img" src="images/heart-empty.png" alt="Избранное">
+                <span class="badge" id="favCount">0</span>
+            </button>
+            <button class="btn-ghost" id="cartBtn" title="Корзина">
+                <img class="icon-img" src="images/cart.png" alt="Корзина">
+                <span class="badge" id="cartCount">0</span>
+            </button>
             <button class="btn-ghost" id="authBtn"><span id="authBtnText">Войти</span></button>
             <button class="burger-btn" id="burgerBtn">☰</button>
         </div>
@@ -244,6 +250,7 @@
 </div>
 
 <div class="toast-box" id="toastBox"></div>
+
 <!-- ===== МОДАЛКА: ПОДТВЕРЖДЕНИЕ ВЫХОДА ===== -->
 <div id="confirmModal" class="modal">
     <div class="modal-content small" style="max-width: 400px; text-align: center;">

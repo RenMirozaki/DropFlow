@@ -4,14 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — DropFlow</title>
-    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="icon" type="image/png" href="images/logo1.png">
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
     <style>
-        /* Принудительное скрытие */
-        .auth-form.hidden {
-            display: none !important;
-        }
+        .auth-form.hidden { display: none !important; }
     </style>
 </head>
 <body class="auth-page">
@@ -21,6 +18,7 @@
         <!-- ===== ЛЕВАЯ ЧАСТЬ (ФОРМА) ===== -->
         <div class="auth-card">
             <div class="auth-logo">
+                <!-- Заменил на logo.png, так как logo.login.png может отсутствовать на сервере -->
                 <img src="images/logo.png" alt="DropFlow" width="64" height="64" style="border-radius:10px; margin:0 auto 12px; display:block;">
                 <h1>DROPFLOW</h1>
                 <p class="auth-sub">Личный кабинет</p>
@@ -102,7 +100,6 @@
 <script src="js/auth.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // Если уже вошли — перенаправляем
         if (Auth.isLoggedIn()) {
             window.location.href = Auth.isAdmin() ? 'admin.html' : 'index.html';
             return;
@@ -123,8 +120,6 @@
         function switchTab(isLogin) {
             tabLogin.classList.toggle('active', isLogin);
             tabRegister.classList.toggle('active', !isLogin);
-            
-            // Используем класс hidden вместо атрибута
             if (isLogin) {
                 loginForm.classList.remove('hidden');
                 registerForm.classList.add('hidden');
@@ -135,11 +130,9 @@
             message.hidden = true;
         }
 
-        // Логика переключения вкладок
         tabLogin.addEventListener('click', () => switchTab(true));
         tabRegister.addEventListener('click', () => switchTab(false));
 
-        // Кнопки показа пароля
         document.querySelectorAll('.toggle-password').forEach(btn => {
             btn.addEventListener('click', () => {
                 const targetId = btn.dataset.target;
@@ -148,17 +141,14 @@
                     if (input.type === 'password') {
                         input.type = 'text';
                         btn.textContent = '🙈';
-                        btn.title = 'Скрыть пароль';
                     } else {
                         input.type = 'password';
                         btn.textContent = '👁';
-                        btn.title = 'Показать пароль';
                     }
                 }
             });
         });
 
-        // Логика входа
         loginForm.addEventListener('submit', async e => {
             e.preventDefault();
             const fd = new FormData(loginForm);
@@ -176,7 +166,6 @@
             }
         });
 
-        // Логика регистрации
         registerForm.addEventListener('submit', async e => {
             e.preventDefault();
             const fd = new FormData(registerForm);

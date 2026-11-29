@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка — DropFlow</title>
-    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="icon" type="image/png" href="images/logo1.png">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
@@ -15,7 +15,6 @@
     <!-- ===== SIDEBAR ===== -->
     <aside class="admin-sidebar">
         <div class="admin-logo">
-            <!-- Логотип logo.png для единообразия -->
             <img src="images/logo.png" alt="DropFlow" width="36" height="36" style="border-radius:6px;">
             <div>
                 <b>DROPFLOW</b>
@@ -24,19 +23,19 @@
         </div>
 
         <nav class="admin-nav">
-            <button class="admin-nav-item active" data-section="products">📦 Товары</button>
-            <button class="admin-nav-item" data-section="orders">🧾 Все заказы</button>
-            <button class="admin-nav-item" data-section="promo">🎁 Промокоды</button>
-            <button class="admin-nav-item" data-section="users">👥 Пользователи</button>
-            <button class="admin-nav-item" data-section="pickup">📍 Точки выдачи</button>
-            <button class="admin-nav-item" data-section="comments">💬 Комментарии</button>
-            <button class="admin-nav-item" data-section="pages">📄 Страницы</button>
-            <button class="admin-nav-item" data-section="settings">⚙️ Настройки</button>
+            <button class="admin-nav-item active" data-section="products">Товары</button>
+            <button class="admin-nav-item" data-section="orders">Все заказы</button>
+            <button class="admin-nav-item" data-section="promo">Промокоды</button>
+            <button class="admin-nav-item" data-section="users">Пользователи</button>
+            <button class="admin-nav-item" data-section="pickup">Точки выдачи</button>
+            <button class="admin-nav-item" data-section="comments">Комментарии</button>
+            <button class="admin-nav-item" data-section="pages">Страницы</button>
+            <button class="admin-nav-item" data-section="settings">Настройки</button>
         </nav>
 
         <div class="admin-sidebar-footer">
-            <a href="index.html" class="admin-link">🌐 Открыть сайт</a>
-            <button class="admin-link danger" id="logoutBtn">🚪 Выйти</button>
+            <a href="index.html" class="admin-link">Назад</a>
+            <button class="admin-link danger" id="logoutBtn">Выйти</button>
         </div>
     </aside>
 
@@ -81,6 +80,7 @@
                     <button class="btn-ghost active" data-order-filter="all">Все</button>
                     <button class="btn-ghost" data-order-filter="done">Завершённые</button>
                     <button class="btn-ghost" data-order-filter="canceled">Отменённые</button>
+                    <button class="btn-ghost" data-order-filter="canceled">Удолить</button>
                 </div>
             </div>
             <div class="admin-list" id="adminOrdersList"></div>
