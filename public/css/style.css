@@ -179,11 +179,12 @@ button { font-family: inherit; cursor: pointer; }
 /* ===== HERO ===== */
 .hero {
     position: relative;
-    min-height: 92vh;
+    min-height: 200px; /* Уменьшенная высота */
     display: flex;
     align-items: center;
     justify-content: center;
-    background: url('https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=80') center/cover no-repeat;
+    background-size: cover;
+    background-position: center;
     overflow: hidden;
 }
 
@@ -238,7 +239,7 @@ button { font-family: inherit; cursor: pointer; }
     margin-bottom: 28px;
     border: 1px solid var(--border);
 }
-.catalog-banner img { display: block; width: 100%; height: auto; }
+.catalog-banner img { display: block; width: 100%; height: auto; max-height: 150px; object-fit: cover; }
 
 /* Фильтры */
 .filters { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
@@ -297,24 +298,36 @@ textarea.input { resize: vertical; }
     border-radius: 20px;
 }
 
-/* Кнопка «сердце» на карточке */
+/* Кнопка «сердце» на карточке — исправленная */
 .product-fav {
     position: absolute;
     top: 10px;
     right: 10px;
-    width: 38px;
-    height: 38px;
-    padding: 8px;
-    background: rgba(11, 23, 18, 0.65);
-    border: none;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
+    border: none;
+    background-color: #192b23; /* Цвет фона как на картинке кнопки */
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform .15s, background .2s;
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+    z-index: 2;
+    padding: 0;
 }
-.product-fav:hover { transform: scale(1.1); background: rgba(11, 23, 18, 0.85); }
-.product-fav img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+
+.product-fav img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.product-fav:hover {
+    transform: scale(1.08);
+    background-color: #192b23;
+}
 
 .product-info { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .product-category { color: var(--text-3); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -324,6 +337,32 @@ textarea.input { resize: vertical; }
 
 .product-actions { margin-top: auto; display: flex; gap: 8px; }
 .product-actions .btn-accent { flex: 1; }
+
+/* Кнопка "Быстрый просмотр" */
+.quick-view-btn {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(11, 23, 18, 0.85);
+    color: var(--accent);
+    border: none;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(100%);
+    transition: opacity .2s, transform .2s;
+    backdrop-filter: blur(4px);
+    border-top: 1px solid var(--border);
+}
+.product-card:hover .quick-view-btn {
+    opacity: 1;
+    transform: translateY(0);
+}
 
 /* ===== ПАГИНАЦИЯ ===== */
 .pagination .page-btn {
@@ -416,18 +455,29 @@ footer a:hover { color: var(--accent); }
 .cart-item-name { font-size: 13px; color: #fff; }
 .cart-item-price { color: var(--accent); font-size: 14px; font-weight: 600; }
 
-.qty-controls { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-.qty-controls button {
-    width: 26px; height: 26px;
-    border-radius: 6px;
+.qty-control { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.qty-control button {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
     border: 1px solid var(--border);
-    background: var(--bg-2);
+    background: var(--bg-3);
     color: var(--text);
-    font-size: 14px;
-    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 0;
 }
-.qty-controls button:hover { border-color: var(--accent); color: var(--accent); }
-.qty-controls span { min-width: 24px; text-align: center; font-size: 13px; }
+.qty-control button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--bg-2);
+}
+.qty-control span { min-width: 20px; text-align: center; font-size: 14px; font-weight: 600; }
 
 .cart-item-remove {
     background: none; border: none;
@@ -630,8 +680,21 @@ footer a:hover { color: var(--accent); }
     border: none;
     font-size: 16px;
     color: var(--text-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    height: 100%;
+}
+.toggle-password img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    opacity: 0.7;
+    transition: opacity 0.2s;
 }
 .toggle-password:hover { color: var(--accent); }
+.toggle-password:hover img { opacity: 1; }
 
 .auth-hint { text-align: center; color: var(--text-3); font-size: 13px; margin-top: 20px; }
 .auth-hint a { color: var(--accent); }
@@ -653,127 +716,35 @@ footer a:hover { color: var(--accent); }
     color: var(--text-2);
 }
 
-/* ===== АДАПТИВ ===== */
-@media (max-width: 900px) {
-    .nav { display: none; }
-    .burger-btn { display: block; }
-    .auth-wrap { grid-template-columns: 1fr; }
-    .auth-side { border-left: none; border-top: 1px solid var(--border); }
-    .section-title { font-size: 30px; }
-    .hero { min-height: 70vh; }
-    .hero-content div[style*="Cormorant"] { font-size: 48px !important; }
+/* ===== КНОПКА ПРОФИЛЯ (только иконка) ===== */
+.auth-icon-btn { padding: 4px 8px; display: flex; align-items: center; justify-content: center; min-width: 36px; }
+.auth-icon-btn .icon-img { width: 20px; height: 20px; object-fit: contain; display: block; }
+
+/* ===== КНОПКА "ССЫЛКА" В АДМИНКЕ ===== */
+#addLinkBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    min-width: 40px;
+    height: 40px;
 }
+#addLinkBtn img { width: 22px; height: 22px; object-fit: contain; }
 
-@media (max-width: 768px) {
-    .container { padding: 0 18px; }
-    .header-inner { padding: 12px 18px; }
-    .header-actions .icon-img { width: 18px; height: 18px; }
-    .products-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-    .form-grid-2 { grid-template-columns: 1fr; }
-    .quick-view-body { flex-direction: column; }
-    .quick-view-body img { width: 100%; }
-    .modal-content { padding: 20px; }
-    .auth-card, .auth-side { padding: 32px 24px; }
-    .cart-panel { max-width: 100%; }
-}
-
-/* ===== АНИМАЦИЯ ПОЯВЛЕНИЯ КАРТОЧЕК ===== */
-.product-card { animation: fadeInUp .35s ease both; }
-
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-/* ===== ИСПРАВЛЕНИЕ СЕРДЕЧКА И КНОПКИ БЫСТРОГО ПРОСМОТРА ===== */
-
-/* Кнопка-сердце на карточке (product-fav) */
-.product-fav {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 38px;
-    height: 38px;
-    padding: 8px; /* Отступы, чтобы картинка не прилипала к краям */
-    background: rgba(11, 23, 18, 0.65);
-    border: none;
-    border-radius: 50%;
+#linkModal .form-row { align-items: center; }
+#deleteLinkBtn {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform .15s, background .2s;
-    box-sizing: border-box; /* Важно, чтобы padding не увеличивал размер */
-}
-.product-fav:hover { transform: scale(1.1); background: rgba(11, 23, 18, 0.85); }
-
-/* Сама картинка внутри кнопки-сердца */
-.product-fav img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain; /* Картинка масштабируется, не обрезаясь */
-    display: block;
-}
-
-/* Кнопка "Быстрый просмотр" (появляется при наведении) */
-.quick-view-btn {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(11, 23, 18, 0.85);
-    color: var(--accent);
-    border: none;
-    padding: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    opacity: 0;
-    transform: translateY(100%);
-    transition: opacity .2s, transform .2s;
-    backdrop-filter: blur(4px);
-    border-top: 1px solid var(--border);
-}
-.product-card:hover .quick-view-btn {
-    opacity: 1;
-    transform: translateY(0);
-}
-/* ===== ДИЗАЙН КОРЗИНЫ (+ и -) ===== */
-.qty-control {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-}
-.qty-control button {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
+    padding: 8px;
+    background: transparent;
     border: 1px solid var(--border);
-    background: var(--bg-3);
-    color: var(--text);
-    font-size: 16px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    border-radius: 6px;
     cursor: pointer;
-    transition: all 0.2s;
-    padding: 0;
 }
-.qty-control button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--bg-2);
-}
-.qty-control span {
-    min-width: 20px;
-    text-align: center;
-    font-size: 14px;
-    font-weight: 600;
-}
+#deleteLinkBtn img { width: 18px; height: 18px; object-fit: contain; }
 
-/* ===== АККОРДЕОН FAQ (жёсткий дизайн) ===== */
+/* ===== АККОРДЕОН FAQ ===== */
 .faq-list {
     display: flex;
     flex-direction: column;
@@ -801,9 +772,7 @@ footer a:hover { color: var(--accent); }
     position: relative;
     transition: background 0.2s;
 }
-.faq-q:hover {
-    background: var(--bg-2);
-}
+.faq-q:hover { background: var(--bg-2); }
 .faq-q::after {
     content: '▼';
     position: absolute;
@@ -814,9 +783,7 @@ footer a:hover { color: var(--accent); }
     color: var(--accent);
     transition: transform 0.3s;
 }
-.faq-item.open .faq-q::after {
-    transform: translateY(-50%) rotate(180deg);
-}
+.faq-item.open .faq-q::after { transform: translateY(-50%) rotate(180deg); }
 .faq-a {
     display: none;
     padding: 0 20px 16px;
@@ -824,10 +791,7 @@ footer a:hover { color: var(--accent); }
     font-size: 14px;
     line-height: 1.6;
 }
-.faq-item.open .faq-a {
-    display: block;
-    animation: fadeIn 0.3s ease;
-}
+.faq-item.open .faq-a { display: block; animation: fadeIn 0.3s ease; }
 
 /* ===== КНОПКА ВЫХОДА В ЛИЧНОМ КАБИНЕТЕ ===== */
 .profile-header {
@@ -838,11 +802,7 @@ footer a:hover { color: var(--accent); }
     border-bottom: 1px solid var(--border);
     padding-bottom: 10px;
 }
-.profile-header .modal-title {
-    margin-bottom: 0;
-    border-bottom: none;
-    padding-bottom: 0;
-}
+.profile-header .modal-title { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
 #logoutFromProfile {
     font-size: 12px;
     padding: 6px 12px;
@@ -853,14 +813,11 @@ footer a:hover { color: var(--accent); }
     cursor: pointer;
     transition: all 0.2s;
 }
-#logoutFromProfile:hover {
-    background: var(--danger);
-    color: #fff;
-}
+#logoutFromProfile:hover { background: var(--danger); color: #fff; }
 
-/* ===== COOKIE-БАННЕР (принудительно) ===== */
+/* ===== COOKIE-БАННЕР ===== */
 #cookieBanner {
-    display: none; /* Скрыт по умолчанию */
+    display: none;
     position: fixed;
     bottom: 20px;
     left: 50%;
@@ -877,13 +834,34 @@ footer a:hover { color: var(--accent); }
     box-shadow: 0 4px 15px rgba(0,0,0,0.5);
     white-space: nowrap;
 }
-#cookieBanner.show {
-    display: flex; /* Показываем, когда есть класс show */
+#cookieBanner.show { display: flex; }
+
+/* ===== АНИМАЦИЯ ПОЯВЛЕНИЯ КАРТОЧЕК ===== */
+.product-card { animation: fadeInUp .35s ease both; }
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
-/* ==== МОБИЛЬНЫЕ ИСПРАВЛЕНИЯ ==== */
-html, body { overflow-x: hidden; }
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ===== АДАПТИВ ===== */
+@media (max-width: 900px) {
+    .nav { display: none; }
+    .burger-btn { display: block; }
+    .auth-wrap { grid-template-columns: 1fr; }
+    .auth-side { border-left: none; border-top: 1px solid var(--border); }
+    .section-title { font-size: 30px; }
+    .hero { min-height: 200px; }
+    .hero-content div[style*="Cormorant"] { font-size: 48px !important; }
+}
 
 @media (max-width: 768px) {
+    .container { padding: 0 18px; }
     .header-inner { flex-wrap: wrap; padding: 10px 14px; row-gap: 0; gap: 10px; }
     .header-actions { order: 1; gap: 8px; }
     .header-actions .icon-img { width: 20px; height: 20px; }
@@ -912,4 +890,38 @@ html, body { overflow-x: hidden; }
     .product-actions .btn-accent { padding: 8px 10px; font-size: 12px; }
     .product-fav { width: 30px; height: 30px; padding: 6px; top: 6px; right: 6px; }
     .section-title { font-size: 26px; }
+    .form-grid-2 { grid-template-columns: 1fr; }
+    .quick-view-body { flex-direction: column; }
+    .quick-view-body img { width: 100%; }
+    .modal-content { padding: 20px; }
+    .auth-card, .auth-side { padding: 32px 24px; }
+    .cart-panel { max-width: 100%; }
 }
+
+@media (max-width: 480px) {
+    .header-inner { padding: 0 10px; }
+    .logo img { width: 28px !important; height: 28px !important; }
+    .logo-text b { font-size: 14px; }
+    .logo-text i { font-size: 10px; }
+    .header-actions .btn-ghost { padding: 6px; }
+    .header-actions .icon-img { width: 18px; height: 18px; }
+    .burger-btn { font-size: 18px; padding: 4px 8px; }
+}
+
+/* Совсем маленькие экраны: ужимаем шапку */
+@media (max-width: 420px) {
+    .header-inner { padding: 8px 10px; gap: 8px; }
+    .header-actions { gap: 6px; }
+    .header-actions .btn-ghost { padding: 5px 7px; }
+    .header-actions .icon-img { width: 17px; height: 17px; }
+    .header-actions .badge { min-width: 13px; height: 13px; font-size: 8px; }
+    .logo { gap: 6px; }
+    .logo img { width: 24px; height: 24px; }
+    .logo-text b { font-size: 10px; letter-spacing: 0.1em; }
+    .logo-text i { font-size: 6px; letter-spacing: 0.2em; }
+    .nav { gap: 14px; padding: 6px 0 4px; }
+    .nav a { font-size: 12px; }
+}
+
+/* ==== МОБИЛЬНЫЕ ИСПРАВЛЕНИЯ ==== */
+html, body { overflow-x: hidden; }

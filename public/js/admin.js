@@ -70,7 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await fetch(url, Object.assign({}, options, { headers: Object.assign({ 'Content-Type': 'application/json' }, Store.authHeaders(), options.headers || {}) }));
             const data = await res.json().catch(() => ({}));
             if (res.status === 401) { Auth.logout(); window.location.href = 'login.html'; return data; }
-            if (res.status === 403) DFUtil.toast('Нет прав администратора', 'error');
             return data;
         }
 

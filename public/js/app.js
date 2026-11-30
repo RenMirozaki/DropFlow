@@ -51,18 +51,24 @@ function updateBadges() {
 }
 
 function updateAuthButton() {
+    const btn = $('authBtn');
     const el = $('authBtnText');
-    if (!el) return;
-    
+    if (!btn || !el) return;
+
     if (Auth.isLoggedIn()) {
         const u = Auth.current();
+        btn.classList.add('auth-icon-btn');
         if (u.role === 'admin') {
-            el.textContent = 'Админка';
+            el.innerHTML = '<img class="icon-img" src="/images/icon.admin.png" alt="Админка">';
+            btn.title = 'Админка';
         } else {
-            el.textContent = u.login || 'Профиль';
+            el.innerHTML = '<img class="icon-img" src="/images/icon.png" alt="Профиль">';
+            btn.title = 'Личный кабинет';
         }
     } else {
+        btn.classList.remove('auth-icon-btn');
         el.textContent = 'Войти';
+        btn.title = 'Войти';
     }
 }
 
