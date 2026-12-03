@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Вход — DropFlow</title>
     <link rel="icon" type="image/png" href="images/logo1.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b1712">
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
     <style>
@@ -15,16 +17,13 @@
     <a href="index.html" class="auth-back">← Вернуться в магазин</a>
 
     <div class="auth-wrap">
-        <!-- ===== ЛЕВАЯ ЧАСТЬ (ФОРМА) ===== -->
         <div class="auth-card">
             <div class="auth-logo">
-                <!-- Заменил на logo.png, так как logo.login.png может отсутствовать на сервере -->
-                <img src="images/logo.login.png" alt="DropFlow" width="64" height="64" style="border-radius:10px; margin:0 auto 12px; display:block;">
+                <img src="images/logo.png" alt="DropFlow" width="64" height="64" style="border-radius:10px; margin:0 auto 8px; display:block;">
                 <h1>DROPFLOW</h1>
                 <p class="auth-sub">Личный кабинет</p>
             </div>
 
-            <!-- Переключатель вкладок -->
             <div class="auth-tabs">
                 <button class="auth-tab active" id="tabLogin" type="button">Вход</button>
                 <button class="auth-tab" id="tabRegister" type="button">Регистрация</button>
@@ -32,7 +31,6 @@
 
             <div class="auth-message" id="authMessage" hidden></div>
 
-            <!-- ФОРМА ВХОДА -->
             <form id="loginForm" class="auth-form form">
                 <div class="form-row">
                     <label>Логин или email</label>
@@ -42,13 +40,14 @@
                     <label>Пароль</label>
                     <div class="password-wrapper">
                         <input type="password" name="password" id="loginPassword" class="input" required autocomplete="current-password">
-                        <button type="button" class="toggle-password" data-target="loginPassword" title="Показать пароль">👁</button>
+                        <button type="button" class="toggle-password" data-target="loginPassword" title="Показать пароль">
+                            <img src="images/eye.png" alt="Показать">
+                        </button>
                     </div>
                 </div>
                 <button type="submit" class="btn-accent big full">Войти</button>
             </form>
 
-            <!-- ФОРМА РЕГИСТРАЦИИ (скрыта классом hidden) -->
             <form id="registerForm" class="auth-form form hidden">
                 <div class="form-row">
                     <label>ФИО *</label>
@@ -72,7 +71,9 @@
                     <label>Пароль * <small>минимум 6 символов</small></label>
                     <div class="password-wrapper">
                         <input type="password" name="password" id="regPassword" class="input" required minlength="6" autocomplete="new-password">
-                        <button type="button" class="toggle-password" data-target="regPassword" title="Показать пароль">👁</button>
+                        <button type="button" class="toggle-password" data-target="regPassword" title="Показать пароль">
+                            <img src="images/eye.png" alt="Показать">
+                        </button>
                     </div>
                 </div>
                 <button type="submit" class="btn-accent big full">Создать аккаунт</button>
@@ -81,7 +82,6 @@
             <p class="auth-hint">Регистрируясь, вы соглашаетесь с <a href="#" data-page="offer">условиями сервиса</a></p>
         </div>
 
-        <!-- ===== ПРАВАЯ ЧАСТЬ ===== -->
         <div class="auth-side">
             <h2>DropFlow</h2>
             <p>Магазин отобранных вручную вещей с доставкой по России через СДЭК.</p>
@@ -137,14 +137,16 @@
             btn.addEventListener('click', () => {
                 const targetId = btn.dataset.target;
                 const input = document.getElementById(targetId);
-                if (input) {
-                    if (input.type === 'password') {
-                        input.type = 'text';
-                        btn.textContent = '🙈';
-                    } else {
-                        input.type = 'password';
-                        btn.textContent = '👁';
-                    }
+                if (!input) return;
+                const img = btn.querySelector('img');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    if (img) img.src = 'images/eye-off.png';
+                    btn.title = 'Скрыть пароль';
+                } else {
+                    input.type = 'password';
+                    if (img) img.src = 'images/eye.png';
+                    btn.title = 'Показать пароль';
                 }
             });
         });

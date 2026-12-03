@@ -33,9 +33,7 @@ const orderLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'С
 
 app.use(express.json({ limit: '2mb' }));
 
-// ================= ЗАЩИТА ЧУВСТВИВЫХ ФАЙЛОВ =================
-// Статика раздаётся ТОЛЬКО из папки public/. Этот блок — страховка:
-// даже если секреты случайно окажутся в public/, они не отдадутся.
+// ================= ЗАЩИТА ЧУВСТВИТЕЛЬНЫХ ФАЙЛОВ =================
 const PUBLIC_DIR = path.join(__dirname, 'public');
 if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
@@ -215,7 +213,6 @@ app.get('/api/products', async (req, res) => {
 
 app.post('/api/products', requireAdmin, async (req, res) => {
     const { id, name, category, oldPrice, popular, image, description, hidden } = req.body;
-    // Валидация и нормализация числовых полей
     const price = Math.max(1, Math.round(Number(req.body.price) || 0));
     if (!price) return res.status(400).json({ success: false, error: 'Укажите корректную цену' });
     const rating = Math.min(5, Math.max(0, Number(req.body.rating) || 5));
@@ -360,10 +357,9 @@ app.post('/api/order', orderLimiter, [
         const { name, phone, email, address, items, comment, promoCode } = req.body;
         const user = await getUser(req);
 
-        // Пересчитываем сумму на основе актуальных цен из БД
         let calculatedTotal = 0;
         const validItems = [];
-        const MAX_QTY = 20; // ограничение на количество одного товара
+        const MAX_QTY = 20;
 
         for (const item of items) {
             const p = await db.query('SELECT id, name, price, image FROM products WHERE id = $1 AND hidden = false', [item.id]);
@@ -381,7 +377,6 @@ app.post('/api/order', orderLimiter, [
             });
         }
 
-        // Применяем промокод на сервере
         if (promoCode) {
             const r = await db.query('SELECT * FROM promos WHERE UPPER(code) = UPPER($1)', [promoCode.trim()]);
             const promo = r.rows[0];
@@ -431,6 +426,14 @@ app.post('/api/order/status', requireAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ success: false }); }
 });
 
+// УДАЛЕНИЕ ЗАКАЗА (ИСПРАВЛЕНО ДЛЯ POSTGRESQL)
+app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
+    try {
+        await db.query('DELETE FROM orders WHERE id = $1', [req.params.id]);
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // ================= ЮKASSA =================
 
 app.post('/api/pay', orderLimiter, async (req, res) => {
@@ -455,7 +458,7 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
             description: item.name.substring(0, 128),
             quantity: String(item.quantity),
             amount: { value: Number(item.price).toFixed(2), currency: 'RUB' },
-            vat_code: 1, // 1 = без НДС
+            vat_code: 1,
             payment_subject: 'commodity',
             payment_mode: 'full_payment'
         }));
@@ -488,15 +491,13 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
     }
 });
 
-// Вебхук от ЮKassa: реагируем только на нужные события,
-// платёж дополнительно подтверждаем запросом к API,
-// payment_id сверяется строго (без OR NULL).
+// Вебхук от ЮKassa
 app.post('/api/yookassa/webhook', express.json({ type: '*/*' }), async (req, res) => {
     try {
         const event = req.body;
         if (!event || !event.object || !event.object.id) return res.status(400).send('Bad Request');
         if (event.event !== 'payment.succeeded' && event.event !== 'payment.canceled') {
-            return res.status(200).send('ok'); // событие не для нас — отвечаем успешно
+            return res.status(200).send('ok');
         }
 
         const paymentId = event.object.id;
@@ -578,29 +579,34 @@ app.delete('/api/pickup/:id', requireAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ================= КОММЕНТАРИИ =================
+// ================= КОММЕНТАРИИ (ОТЗЫВЫ) =================
 
 app.get('/api/comments', async (req, res) => {
     try {
         const productId = req.query.productId;
         let rows;
-        if (productId) rows = (await db.query('SELECT id, product_id, user_name, text, created_at FROM comments WHERE approved = true AND product_id = $1 ORDER BY id DESC', [productId])).rows;
-        else rows = (await db.query('SELECT id, product_id, user_name, text, created_at FROM comments WHERE approved = true ORDER BY id DESC LIMIT 100')).rows;
+        if (productId) rows = (await db.query('SELECT id, product_id, user_name, text, rating, created_at FROM comments WHERE approved = true AND product_id = $1 ORDER BY id DESC', [productId])).rows;
+        else rows = (await db.query('SELECT id, product_id, user_name, text, rating, created_at FROM comments WHERE approved = true ORDER BY id DESC LIMIT 100')).rows;
         res.json(rows);
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.post('/api/comments', requireUser, [
-    body('text').trim().isLength({ min: 3, max: 1000 }).withMessage('Комментарий 3–1000 символов')
+    body('text').trim().isLength({ min: 3, max: 1000 }).withMessage('Комментарий 3–1000 символов'),
+    body('rating').optional().isInt({ min: 1, max: 5 }).withMessage('Рейтинг от 1 до 5')
 ], async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
     try {
-        const { productId, text } = req.body;
-        await db.query('INSERT INTO comments (product_id, user_login, user_name, text, approved) VALUES ($1,$2,$3,$4,false)',
-            [productId, req.user.login, req.user.name, text]);
+        const { productId, text, rating } = req.body;
+        // Если в таблице comments есть колонка rating, она сохранится. Если нет - будет ошибка SQL.
+        await db.query('INSERT INTO comments (product_id, user_login, user_name, text, rating, approved) VALUES ($1,$2,$3,$4,$5,false)',
+            [productId, req.user.login, req.user.name, text, rating || 5]);
         res.json({ success: true, message: 'Комментарий отправлен на модерацию' });
-    } catch (err) { res.status(500).json({ success: false, error: 'Ошибка сервера' }); }
+    } catch (err) { 
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Ошибка сервера (возможно нет колонки rating)' }); 
+    }
 });
 
 app.get('/api/comments/pending', requireAdmin, async (req, res) => {

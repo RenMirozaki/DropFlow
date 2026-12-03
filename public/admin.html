@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка — DropFlow</title>
     <link rel="icon" type="image/png" href="images/logo1.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b1712">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
@@ -12,19 +14,14 @@
 <body class="admin-page">
 
 <div id="adminApp" hidden>
-    <!-- ===== SIDEBAR ===== -->
     <aside class="admin-sidebar">
-        <div class="admin-logo">
-            <img src="images/logo.login.png" alt="DropFlow" width="36" height="36" style="border-radius:6px;">
-            <div>
-                <b>DROPFLOW</b>
-                <i>admin panel</i>
-            </div>
+        <div class="admin-logo" style="display:flex; gap:8px; align-items:center; padding:8px;">
+            <img src="images/logo.png" alt="DropFlow" width="28" height="28" style="border-radius:4px;">
+            <div><b>DROPFLOW</b><br><i style="font-size:10px; color:var(--text-3);">admin</i></div>
         </div>
-
-        <nav class="admin-nav">
+        <nav class="admin-nav" style="display:flex; flex-direction:column; padding:6px; gap:2px;">
             <button class="admin-nav-item active" data-section="products">Товары</button>
-            <button class="admin-nav-item" data-section="orders">Все заказы</button>
+            <button class="admin-nav-item" data-section="orders">Заказы</button>
             <button class="admin-nav-item" data-section="promo">Промокоды</button>
             <button class="admin-nav-item" data-section="users">Пользователи</button>
             <button class="admin-nav-item" data-section="pickup">Точки выдачи</button>
@@ -32,221 +29,177 @@
             <button class="admin-nav-item" data-section="pages">Страницы</button>
             <button class="admin-nav-item" data-section="settings">Настройки</button>
         </nav>
-
-        <div class="admin-sidebar-footer">
-            <a href="index.html" class="admin-link">Назад</a>
-            <button class="admin-link danger" id="logoutBtn">Выйти</button>
+        <div class="admin-sidebar-footer" style="padding:6px; margin-top:auto;">
+            <a href="index.html" class="admin-link" style="display:block; text-align:center; padding:6px; font-size:12px;">На сайт</a>
+            <button class="admin-link danger" id="logoutBtn" style="width:100%; padding:6px; font-size:12px; margin-top:2px;">Выйти</button>
         </div>
     </aside>
 
-    <!-- ===== MAIN ===== -->
-    <main class="admin-main">
-        <header class="admin-topbar">
-            <h1 id="adminPageTitle">Товары</h1>
-            <div class="admin-user">
-                <span id="adminUserName">Администратор</span>
-                <div class="admin-avatar">A</div>
+    <main class="admin-main" style="padding:8px; background:var(--bg);">
+        <header class="admin-topbar" style="margin-bottom:8px; display:flex; justify-content:space-between;">
+            <h1 id="adminPageTitle" style="font-size:18px;">Товары</h1>
+            <div class="admin-user" style="font-size:12px; color:var(--text-2);">
+                <span id="adminUserName">Админ</span>
             </div>
         </header>
 
-        <!-- ===== ТОВАРЫ ===== -->
         <section class="admin-section active" data-section="products">
-            <div class="section-actions">
-                <h2>Каталог</h2>
-                <div class="actions-left">
-                    <input type="text" id="adminProductSearch" class="input" placeholder="Поиск по названию...">
-                    <button class="btn-accent" id="addProductBtn">+ Добавить товар</button>
+            <div style="display:flex; gap:4px; margin-bottom:8px; align-items:center;">
+                <input type="text" id="adminProductSearch" class="input" placeholder="Поиск..." style="max-width:200px;">
+                <button class="btn-accent" id="addProductBtn" style="padding:6px 10px; font-size:12px;">+ Добавить</button>
+            </div>
+            <div style="margin-bottom:8px;">
+                <h3 style="font-size:13px; margin-bottom:4px;">Категории</h3>
+                <div id="adminCategoriesList" style="display:flex; gap:2px; flex-wrap:wrap; margin-bottom:4px;"></div>
+                <div style="display:flex; gap:2px;">
+                    <input type="text" id="newCategoryInput" class="input" placeholder="Новая" style="max-width:150px;">
+                    <button class="btn-ghost" id="addCategoryBtn" style="padding:4px 8px; font-size:12px;">ОК</button>
                 </div>
             </div>
-            <p class="admin-hint">Нажмите «Ред.» для редактирования или «Удал.» для удаления. Бегунок в углу скрывает товар с главной.</p>
-
-            <div class="section-actions">
-                <h2>📂 Категории товаров</h2>
-            </div>
-            <div class="admin-list" id="adminCategoriesList" style="margin-bottom:16px;"></div>
-            <div style="display:flex; gap:10px; margin-bottom:32px; flex-wrap:wrap;">
-                <input type="text" id="newCategoryInput" class="input" style="max-width:280px;" placeholder="Новая категория">
-                <button class="btn-ghost" id="addCategoryBtn">Добавить</button>
-            </div>
-
-            <div id="adminProductsList" class="admin-preview-grid products-grid"></div>
+            <div id="adminProductsList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:4px;"></div>
         </section>
 
-        <!-- ===== ЗАКАЗЫ ===== -->
         <section class="admin-section" data-section="orders">
-            <div class="section-actions">
-                <h2>Заказы</h2>
-                <div class="actions-left">
-                    <button class="btn-ghost active" data-order-filter="all">Все</button>
-                    <button class="btn-ghost" data-order-filter="done">Завершённые</button>
-                    <button class="btn-ghost" data-order-filter="canceled">Отменённые</button>
-                    <button class="btn-ghost" data-order-filter="canceled">Удолить</button>
-                </div>
+            <div style="display:flex; gap:2px; flex-wrap:wrap; margin-bottom:8px;">
+                <button class="btn-ghost active" data-order-filter="all" style="font-size:12px; padding:4px 8px;">Все</button>
+                <button class="btn-ghost" data-order-filter="active" style="font-size:12px; padding:4px 8px;">Оформлен</button>
+                <button class="btn-ghost" data-order-filter="shipped" style="font-size:12px; padding:4px 8px;">В доставке</button>
+                <button class="btn-ghost" data-order-filter="done" style="font-size:12px; padding:4px 8px;">Завершён</button>
+                <button class="btn-ghost" data-order-filter="canceled" style="font-size:12px; padding:4px 8px;">Отменён</button>
+                <button class="btn-ghost" data-order-filter="deleted" style="font-size:12px; padding:4px 8px; color:var(--danger);">Удалённые</button>
             </div>
-            <div class="admin-list" id="adminOrdersList"></div>
+            <div id="adminOrdersList" style="display:flex; flex-direction:column; gap:4px;"></div>
         </section>
 
-        <!-- ===== ПРОМОКОДЫ ===== -->
         <section class="admin-section" data-section="promo">
-            <div class="section-actions">
-                <h2>Промокоды и скидки</h2>
-                <button class="btn-accent" data-open-modal="promoModal">+ Добавить промокод</button>
-            </div>
-            <div class="admin-list" id="adminPromoList"></div>
+            <button class="btn-accent" data-open-modal="promoModal" style="margin-bottom:8px; padding:6px 10px; font-size:12px;">+ Промокод</button>
+            <div id="adminPromoList" style="display:flex; flex-direction:column; gap:4px;"></div>
         </section>
 
-        <!-- ===== ПОЛЬЗОВАТЕЛИ ===== -->
         <section class="admin-section" data-section="users">
-            <div class="section-actions"><h2>Пользователи</h2></div>
-            <div class="admin-list" id="adminUsersList"></div>
+            <div id="adminUsersList" style="display:flex; flex-direction:column; gap:4px;"></div>
         </section>
 
-        <!-- ===== ТОЧКИ ВЫДАЧИ СДЭК ===== -->
         <section class="admin-section" data-section="pickup">
-            <div class="section-actions"><h2>Точки выдачи СДЭК</h2></div>
-            <p class="admin-hint">Добавляйте пункты вручную по одному или списком. Формат списка: <b>Город;Название;Адрес;широта;долгота</b> — одна точка в строке. Координаты можно не указывать, тогда на карте точка ставится по адресу.</p>
-
-            <form id="pickupForm" class="form">
-                <div class="form-grid-2">
-                    <div class="form-row"><label>Город *</label><input type="text" name="city" class="input" required></div>
-                    <div class="form-row"><label>Название</label><input type="text" name="name" class="input" placeholder="Пункт выдачи СДЭК"></div>
+            <form id="pickupForm" style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                    <input type="text" name="city" class="input" placeholder="Город *" required>
+                    <input type="text" name="name" class="input" placeholder="Название">
                 </div>
-                <div class="form-row"><label>Адрес *</label><input type="text" name="address" class="input" required></div>
-                <div class="form-grid-2">
-                    <div class="form-row"><label>Широта (lat) <small>необязательно</small></label><input type="text" name="lat" class="input" placeholder="64.5635"></div>
-                    <div class="form-row"><label>Долгота (lng) <small>необязательно</small></label><input type="text" name="lng" class="input" placeholder="39.8302"></div>
+                <input type="text" name="address" class="input" placeholder="Адрес *" required>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                    <input type="text" name="lat" class="input" placeholder="Широта">
+                    <input type="text" name="lng" class="input" placeholder="Долгота">
                 </div>
-                <button type="submit" class="btn-accent">Добавить точку</button>
+                <button type="submit" class="btn-accent" style="padding:6px;">Добавить</button>
             </form>
-
-            <div class="section-actions" style="margin-top:28px;"><h2>Массовая загрузка списком</h2></div>
-            <div class="form-row">
-                <textarea id="pickupBulkText" class="input" rows="6" placeholder="Северодвинск;СДЭК на Труда;ул. Труда, 1;64.5635;39.8302&#10;Архангельск;СДЭК Троицкий;пр. Троицкий, 50;64.5402;40.5430"></textarea>
+            <textarea id="pickupBulkText" class="input" rows="3" placeholder="Город;Название;Адрес;lat;lng" style="margin-bottom:4px;"></textarea>
+            <button class="btn-ghost" id="pickupBulkBtn" style="margin-bottom:8px; padding:6px;">Загрузить списком</button>
+            <button class="pickup-accordion-btn" id="pickupAccordionBtn" style="width:100%; text-align:left; padding:6px; background:var(--bg-3); border:1px solid var(--border); color:#fff;">Список точек <span id="pickupCount"></span></button>
+            <div class="pickup-accordion-content" id="pickupAccordionContent" style="display:none; margin-top:4px;">
+                <div id="pickupList" style="display:flex; flex-direction:column; gap:4px;"></div>
             </div>
-            <button class="btn-ghost" id="pickupBulkBtn">Загрузить списком</button>
-
-            <div class="section-actions" style="margin-top:28px;"><h2>Текущие точки</h2></div>
-            <div class="admin-list" id="pickupList"></div>
         </section>
 
-        <!-- ===== КОММЕНТАРИИ ===== -->
         <section class="admin-section" data-section="comments">
-            <div class="section-actions"><h2>Модерация комментариев</h2></div>
-            <p class="admin-hint">Комментарии публикуются только после вашего одобрения.</p>
-            <div class="admin-list" id="pendingCommentsList"></div>
+            <div id="pendingCommentsList" style="display:flex; flex-direction:column; gap:4px;"></div>
         </section>
 
-        <!-- ===== СТРАНИЦЫ ===== -->
         <section class="admin-section" data-section="pages">
-            <div class="section-actions"><h2>Редактор страниц</h2></div>
-            <div class="tabs">
-                <button class="tab active" data-page-editor="about">О нас</button>
-                <button class="tab" data-page-editor="privacy">Политика конфиденциальности</button>
-                <button class="tab" data-page-editor="personal-data">Обработка персональных данных</button>
-                <button class="tab" data-page-editor="delivery">Доставка и оплата</button>
-                <button class="tab" data-page-editor="offer">Публичная оферта</button>
+            <div style="display:flex; gap:2px; flex-wrap:wrap; margin-bottom:8px;">
+                <button class="btn-ghost tab active" data-page-editor="about" style="font-size:12px; padding:4px 8px;">О нас</button>
+                <button class="btn-ghost tab" data-page-editor="privacy" style="font-size:12px; padding:4px 8px;">Политика</button>
+                <button class="btn-ghost tab" data-page-editor="personal-data" style="font-size:12px; padding:4px 8px;">Данные</button>
+                <button class="btn-ghost tab" data-page-editor="delivery" style="font-size:12px; padding:4px 8px;">Доставка</button>
+                <button class="btn-ghost tab" data-page-editor="offer" style="font-size:12px; padding:4px 8px;">Оферта</button>
             </div>
-
-            <div class="form-row">
-                <textarea id="liveEditorContent" class="input" rows="14"></textarea>
-            </div>
-
-            <div class="settings-grid">
-                <div class="form-row">
-                    <label>Главное фото (О нас)</label>
-                    <div class="img-settings-row">
-                        <input type="file" id="editImageAbout" accept="image/*" hidden>
-                        <button type="button" class="btn-ghost" onclick="document.getElementById('editImageAbout').click()">📁 Выбрать фото</button>
-                        <button type="button" class="btn-delete-img" data-delete-img="aboutImage" style="display:none;">🗑 Удалить фото</button>
-                        <span id="aboutImageName" style="font-size:12px; color:var(--text-2);"></span>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <label>Фон сайта (Hero)</label>
-                    <div class="img-settings-row">
-                        <input type="file" id="editImageHero" accept="image/*" hidden>
-                        <button type="button" class="btn-ghost" onclick="document.getElementById('editImageHero').click()">📁 Выбрать фон</button>
-                        <button type="button" class="btn-delete-img" data-delete-img="heroImage" style="display:none;">🗑 Удалить фон</button>
-                        <span id="heroImageName" style="font-size:12px; color:var(--text-2);"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="editor-actions">
-                <button class="btn-accent" id="savePagesBtn">Сохранить текст</button>
+            <textarea id="liveEditorContent" class="input" rows="10" style="margin-bottom:4px;"></textarea>
+            <div style="display:flex; gap:4px; align-items:center;">
+                <button class="btn-accent" id="savePagesBtn" style="padding:6px 10px; font-size:12px;">Сохранить</button>
+                <button type="button" class="btn-ghost" id="addLinkBtn" style="padding:6px;" title="Вставить ссылку">
+                    <img src="images/ссылка.png" alt="Ссылка" style="width:24px; height:24px;">
+                </button>
             </div>
         </section>
 
-        <!-- ===== НАСТРОЙКИ ===== -->
         <section class="admin-section" data-section="settings">
-            <div class="section-actions"><h2>Настройки</h2></div>
-
-            <div class="section-actions">
-                <h2>🔥 Баннер-реклама</h2>
+            <div style="margin-bottom:8px;">
+                <h3 style="font-size:13px; margin-bottom:4px;">Баннер-реклама</h3>
+                <input type="file" id="bannerImage" accept="image/*" hidden>
+                <button type="button" class="btn-ghost" onclick="document.getElementById('bannerImage').click()" style="padding:4px 8px; font-size:12px;">📁 Загрузить</button>
+                <button type="button" class="btn-delete-img" data-delete-img="bannerImage" style="display:none; padding:4px 8px; font-size:12px;">🗑 Удалить</button>
+                <span id="bannerImageName" style="font-size:11px; color:var(--text-2); margin-left:4px;"></span>
             </div>
-            <p class="admin-hint">Загрузите готовую картинку нужного формата — вся информация будет на ней.</p>
-            <div class="form-row">
-                <div class="img-settings-row">
-                    <input type="file" id="bannerImage" accept="image/*" hidden>
-                    <button type="button" class="btn-ghost" onclick="document.getElementById('bannerImage').click()">📁 Загрузить баннер</button>
-                    <button type="button" class="btn-delete-img" data-delete-img="bannerImage" style="display:none;">🗑 Удалить баннер</button>
-                    <span id="bannerImageName" style="font-size:12px; color:var(--text-2);"></span>
-                </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:8px;">
+                <div class="form-row"><label style="font-size:12px;">Юр. название</label><input type="text" id="setLegalName" class="input"></div>
+                <div class="form-row"><label style="font-size:12px;">ИНН</label><input type="text" id="setInn" class="input"></div>
+                <div class="form-row"><label style="font-size:12px;">Email</label><input type="text" id="setEmail" class="input"></div>
+                <div class="form-row"><label style="font-size:12px;">Телефон</label><input type="text" id="setPhone" class="input"></div>
+                <div class="form-row"><label style="font-size:12px;">Адрес</label><input type="text" id="setAddress" class="input"></div>
+                <div class="form-row"><label style="font-size:12px;">ВК</label><input type="text" id="setVk" class="input"></div>
             </div>
-
-            <div class="settings-grid">
-                <div class="form-row"><label>Юридическое название</label><input type="text" id="setLegalName" class="input"></div>
-                <div class="form-row"><label>ИНН</label><input type="text" id="setInn" class="input"></div>
-                <div class="form-row"><label>Email</label><input type="text" id="setEmail" class="input"></div>
-                <div class="form-row"><label>Телефон</label><input type="text" id="setPhone" class="input"></div>
-                <div class="form-row"><label>Адрес</label><input type="text" id="setAddress" class="input"></div>
-                <div class="form-row"><label>Ссылка на ВК</label><input type="text" id="setVk" class="input"></div>
-            </div>
-            <button class="btn-accent" id="saveSettingsBtn">Сохранить настройки</button>
+            <button class="btn-accent" id="saveSettingsBtn" style="padding:6px 10px; font-size:12px;">Сохранить</button>
         </section>
     </main>
 </div>
 
-<!-- ===== МОДАЛКА: ТОВАР ===== -->
+<!-- МОДАЛКА: ТОВАР -->
 <div id="productModal" class="modal">
     <div class="modal-content">
         <button class="close-btn" data-close="productModal">×</button>
         <h2 class="modal-title" id="productModalTitle">Товар</h2>
-        <form id="productForm" class="form">
+        <form id="productForm" style="display:flex; flex-direction:column; gap:6px;">
             <input type="hidden" name="id">
-            <div class="form-row"><label>Название *</label><input type="text" name="name" class="input" required></div>
-            <div class="form-grid-2">
-                <div class="form-row"><label>Категория *</label><select name="category" id="productCategorySelect" class="input select" required></select></div>
-                <div class="form-row"><label>Популярный?</label>
-                    <select name="popular" class="input select">
-                        <option value="no">Нет</option>
-                        <option value="yes">Да</option>
-                    </select>
-                </div>
+            <div class="form-row"><label style="font-size:12px;">Название *</label><input type="text" name="name" class="input" required></div>
+            <div class="form-row"><label style="font-size:12px;">Категория *</label><select name="category" id="productCategorySelect" class="input select" required></select></div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                <div class="form-row"><label style="font-size:12px;">Цена, ₽ *</label><input type="number" name="price" class="input" required min="1"></div>
+                <div class="form-row"><label style="font-size:12px;">Старая цена</label><input type="number" name="oldPrice" class="input" min="0"></div>
             </div>
-            <div class="form-grid-2">
-                <div class="form-row"><label>Цена, ₽ *</label><input type="number" name="price" class="input price-input" required min="1"></div>
-                <div class="form-row"><label>Старая цена, ₽</label><input type="number" name="oldPrice" class="input price-input" min="0"></div>
+
+            <div class="form-row">
+                <label style="font-size:12px;">Медиа (видео и фото)</label>
+                <input type="file" id="mediaFile" accept="image/*,video/*" multiple hidden>
+                <button type="button" class="btn-ghost" onclick="document.getElementById('mediaFile').click()" style="padding:4px;">📁 Добавить файлы</button>
+                <div id="mediaPreview" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;"></div>
             </div>
-            <div class="form-grid-2">
-                <div class="form-row"><label>Рейтинг (0–5)</label><input type="number" name="rating" class="input price-input" min="0" max="5" step="0.1" value="5"></div>
-                <div class="form-row"><label>Картинка товара</label>
-                    <input type="file" id="imageFile" accept="image/*" hidden>
-                    <button type="button" class="btn-ghost" onclick="document.getElementById('imageFile').click()">📁 Выбрать фото</button>
-                    <span id="imageFileName" style="font-size:12px; color:var(--text-2); margin-left:8px;"></span>
-                    <input type="text" name="image" id="imagePath" class="input" placeholder="или вставьте ссылку" style="margin-top:8px;">
-                </div>
+
+            <div class="form-row">
+                <label style="font-size:12px;">Варианты (цвет/вид)</label>
+                <div id="variantsList"></div>
+                <button type="button" class="btn-ghost" id="addVariantBtn" style="padding:4px;">+ Вариант</button>
             </div>
-            <div class="form-row"><label>Описание</label><textarea name="description" class="input" rows="4"></textarea></div>
-            <div class="editor-actions">
-                <button type="submit" class="btn-accent">Сохранить</button>
-                <button type="button" class="btn-ghost" data-close="productModal">Отмена</button>
+
+            <div class="form-row"><label style="font-size:12px;">Описание</label><textarea name="description" class="input" rows="3"></textarea></div>
+           <div class="form-row">
+    <label style="font-size:12px;">Размеры (через запятую)</label>
+    <input type="text" name="sizes" id="productSizes" class="input" placeholder="S, M, L">
+</div>
+            <div style="display:flex; gap:4px; margin-top:6px;">
+                <button type="submit" class="btn-accent" style="flex:1; padding:6px;">Сохранить</button>
+                <button type="button" class="btn-ghost" data-close="productModal" style="flex:1; padding:6px;">Отмена</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- ===== МОДАЛКА: ЗАКАЗ ===== -->
+<!-- МОДАЛКА: ССЫЛКА -->
+<div id="linkModal" class="modal">
+    <div class="modal-content small">
+        <button class="close-btn" data-close="linkModal">×</button>
+        <h2 class="modal-title">Ссылка на поставщика</h2>
+        <div style="display:flex; gap:4px; margin-bottom:6px;">
+            <input type="text" id="linkInput" class="input" placeholder="https://...">
+            <button type="button" class="btn-icon-admin danger" id="deleteLinkBtn" title="Очистить">
+                <img src="images/delete.png" alt="Удалить">
+            </button>
+        </div>
+        <button type="button" class="btn-accent full" id="goToLinkBtn" style="padding:6px;">Перейти по ссылке</button>
+    </div>
+</div>
+
+<!-- МОДАЛКА: ЗАКАЗ -->
 <div id="orderModal" class="modal">
     <div class="modal-content">
         <button class="close-btn" data-close="orderModal">×</button>
@@ -255,25 +208,39 @@
     </div>
 </div>
 
-<!-- ===== МОДАЛКА: ПРОМОКОД ===== -->
+<!-- МОДАЛКА: ПРОМОКОД -->
 <div id="promoModal" class="modal">
     <div class="modal-content small">
         <button class="close-btn" data-close="promoModal">×</button>
-        <h2 class="modal-title">Новый промокод</h2>
-        <form id="promoForm" class="form">
-            <div class="form-row"><label>Код *</label><input type="text" name="code" class="input" required placeholder="WELCOME10"></div>
-            <div class="form-row"><label>Тип скидки *</label>
-                <select name="type" class="input select">
-                    <option value="percent">Процент %</option>
-                    <option value="fixed">Фиксированная сумма ₽</option>
-                </select>
-            </div>
-            <div class="form-row"><label>Размер *</label><input type="number" name="value" class="input price-input" required min="1"></div>
-            <div class="editor-actions">
-                <button type="submit" class="btn-accent">Сохранить</button>
-                <button type="button" class="btn-ghost" data-close="promoModal">Отмена</button>
-            </div>
+        <h2 class="modal-title">Промокод</h2>
+        <form id="promoForm" style="display:flex; flex-direction:column; gap:6px;">
+            <input type="text" name="code" class="input" required placeholder="КОД">
+            <select name="type" class="input select">
+                <option value="percent">Процент %</option>
+                <option value="fixed">Сумма ₽</option>
+            </select>
+            <input type="number" name="value" class="input" required min="1">
+            <button type="submit" class="btn-accent" style="padding:6px;">Сохранить</button>
         </form>
+    </div>
+</div>
+
+<!-- МОДАЛКА: ПОДТВЕРЖДЕНИЕ -->
+<div id="confirmAdminModal" class="modal">
+    <div class="modal-content small" style="max-width: 300px; text-align: center;">
+        <h2 class="modal-title" style="margin-bottom: 8px;">Подтверждение</h2>
+        <p style="color: var(--text-2); margin-bottom: 16px; font-size:13px;" id="confirmAdminText">Вы уверены?</p>
+        <div style="display: flex; gap: 8px;">
+            <button class="btn-accent" id="confirmAdminYes" style="flex: 1; padding:6px;">Да</button>
+            <button class="btn-ghost" id="confirmAdminNo" style="flex: 1; padding:6px;">Нет</button>
+        </div>
+    </div>
+</div>
+<!-- МОДАЛКА: БЫСТРЫЙ ПРОСМОТР В АДМИНКЕ -->
+<div id="previewProductModal" class="modal">
+    <div class="modal-content small" style="max-width: 320px;">
+        <button class="close-btn" data-close="previewProductModal">×</button>
+        <div id="previewProductBody"></div>
     </div>
 </div>
 

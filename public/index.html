@@ -5,80 +5,57 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DropFlow — Товары, которые делают дом</title>
     <link rel="icon" type="image/png" href="images/logo1.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b1712">
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 
-<!-- ===== ШАПКА ===== -->
 <header class="header">
     <div class="header-inner">
         <a href="index.html" class="logo">
-            <img src="images/logo.png" alt="DropFlow" width="36" height="36" style="border-radius:6px;">
+            <img src="images/logo.png" alt="DropFlow">
             <span class="logo-text"><b>DROPFLOW</b><i>ONLINE STORE</i></span>
         </a>
-        <nav class="nav">
-            <a href="#catalog">Каталог</a>
-            <a href="#" data-page="about">О нас</a>
-            <a href="#" data-page="contacts">Контакты</a>
-        </nav>
         <div class="header-actions">
-            <button class="btn-ghost" id="favBtn" title="Избранное">
-                <img class="icon-img" src="images/heart-empty.png" alt="Избранное">
-                <span class="badge" id="favCount">0</span>
+            <button class="menu-btn" id="menuToggleBtn" title="Меню">
+                <img src="images/menu.png" alt="Меню">
             </button>
             <button class="btn-ghost" id="cartBtn" title="Корзина">
                 <img class="icon-img" src="images/cart.png" alt="Корзина">
                 <span class="badge" id="cartCount">0</span>
             </button>
             <button class="btn-ghost" id="authBtn"><span id="authBtnText">Войти</span></button>
-            <button class="burger-btn" id="burgerBtn">☰</button>
         </div>
     </div>
 </header>
 
-<!-- ===== МОБИЛЬНОЕ МЕНЮ ===== -->
-<div class="mobile-menu" id="mobileMenu">
-    <a href="#catalog">Каталог</a>
+<div class="site-menu-popup" id="siteMenuPopup">
     <a href="#" data-page="about">О нас</a>
     <a href="#" data-page="contacts">Контакты</a>
+    <a href="#" data-page="faq">Частые вопросы</a>
+    <div class="divider"></div>
+    <a href="#" data-page="delivery">Оплата и доставка</a>
+    <a href="#" data-page="offer">Публичная оферта</a>
+    <a href="#" data-page="privacy">Политика конфиденциальности</a>
+    <a href="#" data-page="personal-data">Обработка персональных данных</a>
 </div>
 
-<!-- ===== HERO ===== -->
-<section class="hero" id="hero">
-    <div class="hero-overlay"></div>
-    <div class="hero-content">
-        <h1 id="heroTitle" style="font-size: 24px; letter-spacing: 0.1em; font-weight: 400; color: var(--text-2); margin-bottom: 10px;">ТОВАРЫ, КОТОРЫЕ ДЕЛАЮТ ДОМ</h1>
-        <div style="font-family: 'Cormorant Garamond', serif; font-size: 72px; line-height: 1.1; margin-bottom: 30px;">
-            <span class="hero-dynamic-text" id="typewriterText"></span>
-        </div>
-    </div>
-</section>
-
-<!-- ===== КАТАЛОГ ===== -->
 <section class="catalog" id="catalog">
     <div class="container">
-        <div class="section-head">
-            <div>
-                <span class="section-label">КАТАЛОГ</span>
-                <h2 class="section-title">Наши товары</h2>
-            </div>
-        </div>
-
         <div id="catalogBanner"></div>
-
         <div class="filters">
-            <input type="text" id="searchInput" class="input" placeholder="Поиск по названию или описанию...">
+            <input type="text" id="searchInput" class="input" placeholder="Поиск...">
             <select id="categoryFilter" class="input select">
-                <option value="all">Все товары</option>
+                <option value="all">Все категории</option>
             </select>
-            <button class="btn-ghost" id="resetFilters">Сбросить</button>
+            <button class="btn-ghost" id="resetFilters" style="padding: 6px;">
+                <img src="images/reset.png" alt="Сброс" style="width: 20px; height: 20px;">
+            </button>
         </div>
-
         <div class="products-grid" id="productsGrid"></div>
-
-        <div id="pagination" class="pagination" style="display:flex; justify-content:center; gap:10px; margin-top:30px;"></div>
-
+        <div id="pagination" class="pagination" style="display:flex; justify-content:center; gap:4px; margin-top:4px;"></div>
         <div class="no-results" id="noResults" hidden>
             <p>Ничего не найдено</p>
             <button class="btn-ghost" id="noResultsReset">Сбросить фильтры</button>
@@ -86,115 +63,65 @@
     </div>
 </section>
 
-<!-- ===== ПОДВАЛ ===== -->
-<footer style="border-top:1px solid var(--border); padding:40px 0; margin-top:40px;">
-    <div class="container" style="display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; font-size:13px; color:var(--text-2);">
-        <div>
-            <b style="color:#fff; letter-spacing:0.15em;">DROPFLOW</b>
-            <p style="margin-top:8px;" id="footerContacts"></p>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-            <a href="#" data-page="about">О нас</a>
-            <a href="#" data-page="delivery">Доставка и оплата</a>
-            <a href="#" data-page="faq">Часто спрашивают</a>
-            <a href="#" data-page="contacts">Контакты</a>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-            <a href="#" data-page="offer">Публичная оферта</a>
-            <a href="#" data-page="privacy">Политика конфиденциальности</a>
-            <a href="#" data-page="personal-data">Обработка персональных данных</a>
-        </div>
-    </div>
-</footer>
+<button id="toTop" class="btn-ghost" style="position:fixed; bottom:10px; right:10px; z-index:90; width:36px; height:36px; padding:0; border-radius:50%;">↑</button>
 
-<button id="toTop" class="btn-ghost" style="position:fixed; bottom:26px; right:26px; z-index:90; width:46px; height:46px; padding:0;">↑</button>
-
-<!-- ===== КОРЗИНА ===== -->
 <div class="overlay" id="cartOverlay"></div>
 <aside class="cart-panel" id="cartPanel">
-    <div class="panel-header">
-        <h2>Корзина</h2>
+    <div class="panel-header" style="padding:8px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:16px;">Корзина</h2>
         <button class="close-btn" id="closeCartBtn">×</button>
     </div>
-    <div class="cart-body">
+    <div class="cart-body" style="padding:8px; flex:1; overflow-y:auto;">
         <div class="cart-items" id="cartItems"></div>
-        <div class="cart-promo">
+        <div class="cart-promo" style="display:flex; gap:4px; margin-top:8px;">
             <input type="text" id="promoInput" class="input" placeholder="Промокод">
             <button class="btn-ghost" id="applyPromoBtn">ОК</button>
         </div>
-        <div class="promo-message" id="promoMessage"></div>
+        <div class="promo-message" id="promoMessage" style="font-size:11px; min-height:14px;"></div>
     </div>
-    <div class="panel-footer">
-        <div class="cart-summary">
-            <div><span>Товаров:</span><b id="totalItems">0</b></div>
-            <div><span>Скидка:</span><b id="totalDiscount">0 ₽</b></div>
-            <div class="cart-total"><span>Итого:</span><b id="totalPrice">0 ₽</b></div>
+    <div class="panel-footer" style="padding:8px; border-top:1px solid var(--border);">
+        <div class="cart-summary" style="display:flex; flex-direction:column; gap:4px; font-size:12px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between;"><span>Выбрано:</span><b id="totalItems">0</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Скидка:</span><b id="totalDiscount">0 ₽</b></div>
+            <div style="display:flex; justify-content:space-between; font-size:14px;"><span>Итого:</span><b id="totalPrice" style="color:var(--accent);">0 ₽</b></div>
         </div>
         <button class="btn-accent full" id="checkoutBtn" disabled>Оформить заказ</button>
     </div>
 </aside>
 
-<!-- ===== ИЗБРАННОЕ ===== -->
-<aside class="cart-panel" id="favPanel">
-    <div class="panel-header">
-        <h2>Избранное</h2>
-        <button class="close-btn" id="closeFavBtn">×</button>
-    </div>
-    <div class="cart-body">
-        <div class="cart-items" id="favItems"></div>
-    </div>
-</aside>
-
-<!-- ===== МОДАЛКА: ОФОРМЛЕНИЕ ЗАКАЗА ===== -->
 <div id="checkoutModal" class="modal">
     <div class="modal-content">
         <button class="close-btn" id="closeCheckout">×</button>
-        <h2 class="modal-title">Оформление заказа</h2>
-        <form id="checkoutForm" class="form">
-            <div class="form-row"><label>ФИО *</label><input type="text" name="name" class="input" required placeholder="Иванов Иван Иванович"></div>
-            <div class="form-grid-2">
-                <div class="form-row"><label>Телефон *</label><input type="tel" name="phone" class="input" required placeholder="+7 (___) ___-__-__"></div>
-                <div class="form-row"><label>Email</label><input type="email" name="email" class="input" placeholder="you@mail.ru"></div>
+        <h2 class="modal-title">Оформление</h2>
+        <div class="checkout-delivery-box" style="background:var(--bg-3); padding:8px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="checkout-delivery-info">
+                <b id="checkoutPickupTitle" style="display:block; font-size:13px;">Пункт выдачи не выбран</b>
+                <span id="checkoutPickupAddress" style="font-size:11px; color:var(--text-2);">Нажмите на карту</span>
             </div>
-            <div class="form-row"><label>Способ получения *</label>
-                <select name="deliveryType" id="deliveryType" class="input select">
-                    <option value="pickup">Пункт выдачи СДЭК</option>
-                    <option value="courier">Курьер / почтой по адресу</option>
-                </select>
-            </div>
-            <div class="form-row" id="pickupRow">
-                <label>Пункт выдачи *</label>
-                <input type="hidden" name="pickupId" id="pickupIdInput">
-                <button type="button" class="btn-ghost full" id="pickPickupBtn">📍 Выбрать пункт выдачи</button>
-                <div id="pickupSelected" style="font-size:13px; color:var(--success); margin-top:8px;"></div>
-            </div>
-            <div class="form-row" id="addressRow" style="display:none;"><label>Адрес доставки *</label><input type="text" name="address" id="addressInput" class="input" placeholder="Город, улица, дом, квартира"></div>
-            <div class="form-row"><label>Комментарий</label><textarea name="comment" class="input" rows="2"></textarea></div>
-            <div class="checkbox-row">
-                <label class="checkbox"><input type="checkbox" required>
-                    <span>Согласен с <a href="#" data-page="offer" style="color:var(--accent); text-decoration:underline;">офертой</a>, <a href="#" data-page="privacy" style="color:var(--accent); text-decoration:underline;">политикой конфиденциальности</a> и <a href="#" data-page="personal-data" style="color:var(--accent); text-decoration:underline;">обработкой персональных данных</a></span>
-                </label>
-            </div>
-            <div class="cart-total" style="margin:16px 0;"><span>К оплате:</span><b id="checkoutTotal">0 ₽</b></div>
-            <button type="button" class="btn-accent big full" id="payBtn">Перейти к оплате</button>
-        </form>
-    </div>
-</div>
-
-<!-- ===== МОДАЛКА: ВЫБОР ПУНКТА ВЫДАЧИ ===== -->
-<div id="pickupModal" class="modal">
-    <div class="modal-content">
-        <button class="close-btn" data-close="pickupModal">×</button>
-        <h2 class="modal-title">Пункты выдачи СДЭК</h2>
-        <input type="text" id="pickupSearch" class="input" placeholder="Поиск по городу или адресу..." style="margin-bottom:14px;">
-        <div id="pickupMapWrap" style="border:1px solid var(--border); margin-bottom:14px; display:none;">
-            <iframe id="pickupMap" style="width:100%; height:260px; border:0;" loading="lazy"></iframe>
+            <button class="btn-ghost btn-map" id="openMapBtn" style="padding:6px;">
+                <img src="images/map.png" alt="Карта" style="width:20px;">
+            </button>
         </div>
-        <div id="pickupPointsList" style="max-height:320px; overflow-y:auto;"></div>
+        <input type="hidden" id="checkoutPickupId" value="">
+        <div style="display:flex; justify-content:space-between; font-size:16px; margin-bottom:8px;">
+            <span>К оплате:</span>
+            <b id="checkoutTotal" style="color:var(--accent);">0 ₽</b>
+        </div>
+        <button class="btn-accent full" id="payBtn">Оплатить <img src="images/pay.png" alt="" style="width:16px; margin-left:4px;"></button>
     </div>
 </div>
 
-<!-- ===== МОДАЛКА: БЫСТРЫЙ ПРОСМОТР ===== -->
+<div id="mapModal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+        <button class="close-btn" id="closeMapModal">×</button>
+        <h2 class="modal-title">Выберите ПВЗ</h2>
+        <div id="pickupMapWrap" style="height: 300px; border-radius: 8px; overflow: hidden; margin-bottom: 8px;">
+            <iframe id="pickupMap" style="width:100%; height:100%; border:0;" loading="lazy"></iframe>
+        </div>
+        <div id="pickupPointsList" style="max-height: 150px; overflow-y: auto;"></div>
+    </div>
+</div>
+
 <div id="quickViewModal" class="modal">
     <div class="modal-content">
         <button class="close-btn" id="closeQuickView">×</button>
@@ -202,7 +129,6 @@
     </div>
 </div>
 
-<!-- ===== МОДАЛКА: СТРАНИЦА (оферта, политика и т.д.) ===== -->
 <div id="pageModal" class="modal">
     <div class="modal-content">
         <button class="close-btn" id="closePage">×</button>
@@ -210,55 +136,55 @@
     </div>
 </div>
 
-<!-- ===== МОДАЛКА: ЛИЧНЫЙ КАБИНЕТ ===== -->
 <div id="profileModal" class="modal">
     <div class="modal-content">
-        <div class="profile-header">
-            <h2 class="modal-title">Личный кабинет</h2>
-            <button id="logoutFromProfile" type="button">Выйти</button>
+        <div class="profile-header" style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <h2 class="modal-title" style="margin:0;">Профиль</h2>
+            <button id="logoutFromProfile" class="btn-ghost" style="font-size:11px; padding:4px 8px;">Выйти</button>
         </div>
-        <div class="tabs">
-            <button class="tab active" data-profile-tab="orders">Мои заказы</button>
-            <button class="tab" data-profile-tab="data">Мои данные</button>
-            <button class="tab" data-profile-tab="review">Отзыв</button>
+        <div class="tabs" style="display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:8px;">
+            <button class="tab active" data-profile-tab="orders" style="padding:6px 10px; font-size:12px;">Заказы</button>
+            <button class="tab" data-profile-tab="review" style="padding:6px 10px; font-size:12px;">Отзыв</button>
         </div>
-
-        <div id="profileOrders" class="profile-tab-content" style="display:block;">
-            <div id="myOrdersList"><p>Загрузка...</p></div>
-        </div>
-
-        <div id="profileData" class="profile-tab-content" style="display:none;">
-            <div class="form-row"><label>ФИО</label><input type="text" id="profName" class="input" disabled></div>
-            <div class="form-row"><label>Логин</label><input type="text" id="profLogin" class="input" disabled></div>
-            <div class="form-row"><label>Email</label><input type="text" id="profEmail" class="input" disabled></div>
-            <div class="form-row"><label>Телефон</label><input type="text" id="profPhone" class="input" disabled></div>
-        </div>
-
+        <div id="profileOrders" class="profile-tab-content"><div id="myOrdersList"></div></div>
         <div id="profileReview" class="profile-tab-content" style="display:none;">
-            <p style="color:var(--text-2); font-size:13px; margin-bottom:12px;">Отзыв появится на сайте после проверки администратором.</p>
-            <div class="form-row"><label>Товар</label><select id="reviewProduct" class="input select"></select></div>
-            <div class="form-row"><label>Ваш отзыв</label><textarea id="reviewText" class="input" rows="4" maxlength="1000" placeholder="Напишите пару слов о товаре..."></textarea></div>
-            <button class="btn-accent" id="reviewSubmit">Отправить отзыв</button>
+            <div id="reviewProductsList" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
+            <div class="form-row"><label>Отзыв</label><textarea id="reviewText" class="input" rows="3"></textarea></div>
+            <div class="form-row">
+                <label>Рейтинг</label>
+                <div id="reviewStars" style="display:flex; gap:4px; font-size:20px; cursor:pointer; color:var(--text-3);">
+                    <span data-star="1">★</span><span data-star="2">★</span><span data-star="3">★</span><span data-star="4">★</span><span data-star="5">★</span>
+                </div>
+            </div>
+            <button class="btn-accent" id="reviewSubmit">Отправить</button>
         </div>
     </div>
 </div>
 
-<!-- Cookie-баннер -->
 <div id="cookieBanner">
-  <span>🍪 Мы используем cookie для работы сайта.</span>
-  <button id="cookieAccept" style="background:var(--accent); color:#000; border:none; padding:6px 16px; border-radius:20px; cursor:pointer; font-size:12px; font-weight:600;">ОК</button>
+    <div class="cookie-text">
+        🍪 Мы используем cookie. Ознакомьтесь с 
+        <a href="#" data-page="offer">Офертой</a>, 
+        <a href="#" data-page="privacy">Политикой</a> и 
+        <a href="#" data-page="personal-data">Обработкой данных</a>.
+    </div>
+    <div class="cookie-actions">
+        <label class="cookie-checkbox" style="display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="cookieAgreeCheck"> Принимаю
+        </label>
+        <button id="cookieAccept" disabled>ОК</button>
+    </div>
 </div>
 
-<div class="toast-box" id="toastBox"></div>
+<div class="toast-box" id="toastBox" style="position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:999; display:flex; flex-direction:column; gap:4px;"></div>
 
-<!-- ===== МОДАЛКА: ПОДТВЕРЖДЕНИЕ ВЫХОДА ===== -->
 <div id="confirmModal" class="modal">
-    <div class="modal-content small" style="max-width: 400px; text-align: center;">
-        <h2 class="modal-title" style="margin-bottom: 12px;">Выход из аккаунта</h2>
-        <p style="color: var(--text-2); margin-bottom: 24px;">Вы уверены, что хотите выйти?</p>
-        <div style="display: flex; gap: 10px; justify-content: center;">
-            <button class="btn-accent" id="confirmYes" style="flex: 1;">Да, выйти</button>
-            <button class="btn-ghost" id="confirmNo" style="flex: 1;">Отмена</button>
+    <div class="modal-content small" style="max-width: 300px; text-align: center;">
+        <h2 class="modal-title" style="margin-bottom: 8px;">Выход</h2>
+        <p style="color: var(--text-2); margin-bottom: 16px; font-size:13px;">Вы уверены?</p>
+        <div style="display: flex; gap: 8px;">
+            <button class="btn-accent" id="confirmYes" style="flex: 1;">Да</button>
+            <button class="btn-ghost" id="confirmNo" style="flex: 1;">Нет</button>
         </div>
     </div>
 </div>
@@ -266,5 +192,12 @@
 <script src="js/data.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/app.js"></script>
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+    }
+</script>
 </body>
 </html>
