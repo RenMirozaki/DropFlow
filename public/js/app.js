@@ -221,11 +221,11 @@ function openQuickView(id) {
             <div class="qv-media">${renderMediaHtml(current.media || p.media, p)}</div>
             <div class="quick-view-info">
                 <span class="product-category">${esc(current.category || p.category || '')}</span>
-                <h2 style="color:#fff;">${esc(current.name || p.name)}</h2>
-                <div class="product-price" style="font-size:24px;">${price(current.price || p.price)}</div>
+                <h2 style="color:#fff; margin: 4px 0;">${esc(current.name || p.name)}</h2>
+                <div class="product-price" style="font-size:24px; margin-bottom: 8px;">${price(current.price || p.price)}</div>
                 <div class="qv-thumbs" style="display:flex; gap:4px; margin:8px 0; flex-wrap:wrap;">
                     ${variants.map((v, i) => `
-                        <button class="qv-thumb" data-var-index="${i}" style="width:48px;height:48px;border-radius:6px;overflow:hidden;border:1px solid var(--border);padding:0;background:none;cursor:pointer;">
+                        <button class="qv-thumb" data-var-index="${i}" style="width:40px;height:40px;border-radius:6px;overflow:hidden;border:1px solid var(--border);padding:0;background:none;cursor:pointer;">
                             ${(v.media && v.media[0])
                                 ? (v.media[0].type === 'video'
                                     ? `<video src="${esc(v.media[0].url)}" muted style="width:100%;height:100%;object-fit:cover;"></video>`
@@ -237,8 +237,8 @@ function openQuickView(id) {
                 <div class="qv-sizes" style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
                     ${(current.sizes || []).map(s => `<button class="btn-ghost qv-size" data-size="${esc(s)}" style="padding:4px 8px; font-size:12px;">${esc(s)}</button>`).join('')}
                 </div>
-                <p style="color:var(--text-2); font-size:14px;">${esc(current.description || p.description || '')}</p>
-                <div style="display:flex; gap:6px; margin-top:8px;">
+                <p style="color:var(--text-2); font-size:13px; margin-bottom: 12px;">${esc(current.description || p.description || '')}</p>
+                <div style="display:flex; gap:6px; margin-top:auto;">
                     <button class="btn-accent btn-add-cart" data-qv-add="${p.id}" title="В корзину">
                         <img src="images/cart.png" alt="В корзину">
                     </button>
@@ -257,8 +257,18 @@ function renderPage(key) {
         page = `<p><b>Компания:</b> ${esc(s.legalName || '')}</p><p><b>ИНН:</b> ${esc(s.inn || '')}</p><p><b>Email:</b> ${esc(s.email || '')}</p><p><b>Телефон:</b> ${esc(s.phone || '')}</p><p><b>Адрес:</b> ${esc(s.address || '')}</p>`;
     }
     const titles = { about: 'О нас', delivery: 'Доставка и оплата', faq: 'Часто спрашивают', offer: 'Публичная оферта', privacy: 'Политика конфиденциальности', 'personal-data': 'Обработка персональных данных', contacts: 'Контакты' };
+    
+    // Добавляем обработку кликов для FAQ
     $('pageBody').innerHTML = `<h2 class="modal-title" style="margin-bottom:12px;">${titles[key] || key}</h2><div style="color:var(--text-2); font-size:14px; line-height:1.7;">${page}</div>`;
     $('pageModal').classList.add('open');
+
+    // Вешаем события на вопросы
+    $('pageBody').querySelectorAll('.faq-q').forEach(btn => {
+        btn.onclick = () => {
+            const item = btn.closest('.faq-item');
+            if (item) item.classList.toggle('open');
+        };
+    });
 }
 
 function openCheckout() {

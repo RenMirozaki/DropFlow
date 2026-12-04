@@ -15,25 +15,21 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Предупреждение о секрете сессии
 if (!process.env.SESSION_SECRET) {
-    console.warn('⚠️ SESSION_SECRET не задан в .env — токены подписываются дефолтным секретом. Добавь SESSION_SECRET=<случайная длинная строка> в .env и перезапусти сервер.');
+    console.warn('⚠️ SESSION_SECRET не задан в .env');
 }
 
 app.use(helmet({ contentSecurityPolicy: false }));
 
-const generalLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, message: 'Слишком много запросов с вашего IP, попробуйте позже.' });
+const generalLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300 });
 app.use('/api/', generalLimiter);
-
-const authLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Слишком много попыток входа или регистрации. Подождите 10 минут.' });
+const authLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10 });
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
-
-const orderLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Слишком много попыток оформления заказа. Подождите немного.' });
+const orderLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10 });
 
 app.use(express.json({ limit: '2mb' }));
 
-// ================= ЗАЩИТА ЧУВСТВИТЕЛЬНЫХ ФАЙЛОВ =================
 const PUBLIC_DIR = path.join(__dirname, 'public');
 if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
@@ -48,10 +44,8 @@ app.use((req, res, next) => {
 
 app.use(express.static(PUBLIC_DIR));
 
-// ================= ХЕЛПЕРЫ =================
-
 const SECRET = process.env.SESSION_SECRET || 'dropflow-change-me';
-const TOKEN_TTL = 30 * 24 * 60 * 60 * 1000; // 30 дней
+const TOKEN_TTL = 30 * 24 * 60 * 60 * 1000;
 
 function signToken(login) {
     const issuedAt = Date.now();
@@ -95,7 +89,6 @@ async function requireUser(req, res, next) {
     next();
 }
 
-// Загрузка файлов (только растровые изображения, без SVG и GIF)
 const imagesDir = path.join(__dirname, 'public', 'images');
 if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir, { recursive: true });
 const storage = multer.diskStorage({
@@ -126,13 +119,12 @@ async function tgNotify(text) {
 }
 
 // ================= АВТОРИЗАЦИЯ =================
-
 app.post('/api/auth/register', [
-    body('login').trim().isLength({ min: 3 }).withMessage('Логин минимум 3 символа').matches(/^[a-zA-Z0-9_]+$/).withMessage('Логин: только латиница, цифры и _'),
-    body('password').isLength({ min: 6 }).withMessage('Пароль минимум 6 символов'),
-    body('name').trim().isLength({ min: 5 }).withMessage('Укажите ФИО полностью'),
-    body('email').trim().isEmail().withMessage('Некорректный email'),
-    body('phone').trim().isLength({ min: 10 }).withMessage('Укажите телефон')
+    body('login').trim().isLength({ min: 3 }),
+    body('password').isLength({ min: 6 }),
+    body('name').trim().isLength({ min: 5 }),
+    body('email').trim().isEmail(),
+    body('phone').trim().isLength({ min: 10 })
 ], async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
@@ -156,8 +148,7 @@ app.post('/api/auth/login', async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: 'Пользователь не найден' });
         const ok = await bcrypt.compare(String(password || ''), user.password_hash);
         if (!ok) return res.status(401).json({ success: false, error: 'Неверный пароль' });
-        res.json({ success: true, token: signToken(user.login),
-            user: { login: user.login, name: user.name, email: user.email, phone: user.phone, role: user.role } });
+        res.json({ success: true, token: signToken(user.login), user: { login: user.login, name: user.name, email: user.email, phone: user.phone, role: user.role } });
     } catch (err) { res.status(500).json({ success: false, error: 'Ошибка сервера' }); }
 });
 
@@ -167,13 +158,7 @@ app.get('/api/auth/me', async (req, res) => {
     res.json({ success: true, user: { login: user.login, name: user.name, email: user.email, phone: user.phone, role: user.role } });
 });
 
-// Смена пароля (для личного кабинета)
-app.post('/api/auth/change-password', requireUser, [
-    body('oldPassword').isLength({ min: 6 }).withMessage('Введите текущий пароль'),
-    body('newPassword').isLength({ min: 6 }).withMessage('Новый пароль минимум 6 символов')
-], async (req, res) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
+app.post('/api/auth/change-password', requireUser, async (req, res) => {
     try {
         const { oldPassword, newPassword } = req.body;
         const ok = await bcrypt.compare(String(oldPassword || ''), req.user.password_hash);
@@ -184,48 +169,46 @@ app.post('/api/auth/change-password', requireUser, [
     } catch (err) { res.status(500).json({ success: false, error: 'Ошибка сервера' }); }
 });
 
-// Профиль: сохранение имени, email, телефона
-app.post('/api/profile', requireUser, [
-    body('name').trim().isLength({ min: 5 }).withMessage('Укажите ФИО полностью'),
-    body('email').trim().isEmail().withMessage('Некорректный email'),
-    body('phone').trim().isLength({ min: 10 }).withMessage('Укажите телефон')
-], async (req, res) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
+app.post('/api/profile', requireUser, async (req, res) => {
     try {
         const { name, email, phone } = req.body;
         const dup = await db.query('SELECT id FROM users WHERE email = $1 AND id <> $2', [email.toLowerCase(), req.user.id]);
         if (dup.rows.length) return res.status(400).json({ success: false, error: 'Этот email уже занят' });
-        await db.query('UPDATE users SET name = $1, email = $2, phone = $3 WHERE id = $4',
-            [name, email.toLowerCase(), phone, req.user.id]);
+        await db.query('UPDATE users SET name = $1, email = $2, phone = $3 WHERE id = $4', [name, email.toLowerCase(), phone, req.user.id]);
         res.json({ success: true, user: { login: req.user.login, name, email: email.toLowerCase(), phone, role: req.user.role } });
     } catch (err) { res.status(500).json({ success: false, error: 'Ошибка сервера' }); }
 });
 
 // ================= ТОВАРЫ =================
-
 app.get('/api/products', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM products ORDER BY id DESC');
-        res.json(result.rows);
+        const rows = result.rows.map(r => ({
+            ...r,
+            variants: typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants || [])
+        }));
+        res.json(rows);
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.post('/api/products', requireAdmin, async (req, res) => {
-    const { id, name, category, oldPrice, popular, image, description, hidden } = req.body;
+    const { id, name, category, oldPrice, popular, image, description, hidden, variants, sizes, link, media } = req.body;
     const price = Math.max(1, Math.round(Number(req.body.price) || 0));
     if (!price) return res.status(400).json({ success: false, error: 'Укажите корректную цену' });
     const rating = Math.min(5, Math.max(0, Number(req.body.rating) || 5));
-    const safeOldPrice = oldPrice === null || oldPrice === undefined || oldPrice === ''
-        ? null : Math.max(0, Math.round(Number(oldPrice) || 0));
+    const safeOldPrice = oldPrice === null || oldPrice === undefined || oldPrice === '' ? null : Math.max(0, Math.round(Number(oldPrice) || 0));
+    const variantsJson = variants ? JSON.stringify(variants) : '[]';
+    const sizesJson = sizes ? JSON.stringify(sizes) : '[]';
+    const mediaJson = media ? JSON.stringify(media) : '[]';
+    
     try {
         if (id) {
-            await db.query(`UPDATE products SET name=$1, category=$2, price=$3, old_price=$4, rating=$5, popular=$6, image=$7, description=$8, hidden=$9 WHERE id=$10`,
-                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, id]);
+            await db.query(`UPDATE products SET name=$1, category=$2, price=$3, old_price=$4, rating=$5, popular=$6, image=$7, description=$8, hidden=$9, variants=$10, sizes=$11, link=$12, media=$13 WHERE id=$14`,
+                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson, id]);
         } else {
-            await db.query(`INSERT INTO products (name, category, price, old_price, rating, popular, image, description, hidden)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-                [name, category, price, safeOldPrice, rating, popular, image, description, hidden]);
+            await db.query(`INSERT INTO products (name, category, price, old_price, rating, popular, image, description, hidden, variants, sizes, link, media)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson]);
         }
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: err.message }); }
@@ -239,7 +222,6 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
 });
 
 // ================= КАТЕГОРИИ =================
-
 app.get('/api/categories', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM categories ORDER BY name');
@@ -262,14 +244,12 @@ app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
 });
 
 // ================= ЗАГРУЗКА ФАЙЛОВ =================
-
 app.post('/api/upload', requireAdmin, upload.single('file'), (req, res) => {
     if (!req.file) return res.status(400).json({ success: false, error: 'Файл не получен' });
     res.json({ success: true, url: '/images/' + req.file.filename });
 });
 
 // ================= ПРОМОКОДЫ =================
-
 app.get('/api/promos', requireAdmin, async (req, res) => {
     try { res.json((await db.query('SELECT * FROM promos ORDER BY id')).rows); }
     catch (err) { res.status(500).json({ error: err.message }); }
@@ -291,8 +271,7 @@ app.post('/api/promos', requireAdmin, async (req, res) => {
         const { code, type, value } = req.body;
         if (!['percent', 'fixed'].includes(type)) return res.status(400).json({ success: false, error: 'Неверный тип скидки' });
         const v = Math.max(0, Math.round(Number(value) || 0));
-        await db.query('INSERT INTO promos (code, type, value) VALUES ($1,$2,$3) ON CONFLICT (code) DO UPDATE SET type=$2, value=$3',
-            [String(code).toUpperCase().trim(), type, v]);
+        await db.query('INSERT INTO promos (code, type, value) VALUES ($1,$2,$3) ON CONFLICT (code) DO UPDATE SET type=$2, value=$3', [String(code).toUpperCase().trim(), type, v]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
@@ -305,7 +284,6 @@ app.delete('/api/promos/:id', requireAdmin, async (req, res) => {
 });
 
 // ================= СТРАНИЦЫ, НАСТРОЙКИ =================
-
 app.get('/api/pages', async (req, res) => {
     try {
         const r = await db.query('SELECT key, content FROM pages');
@@ -343,20 +321,17 @@ app.post('/api/settings', requireAdmin, async (req, res) => {
 });
 
 // ================= ЗАКАЗЫ =================
-
 app.post('/api/order', orderLimiter, [
-    body('name').trim().isLength({ min: 3 }).withMessage('Укажите ФИО').matches(/^[а-яА-ЯёЁa-zA-Z\s]+$/).withMessage('ФИО должно содержать только буквы'),
-    body('phone').trim().isLength({ min: 10 }).withMessage('Укажите телефон'),
-    body('address').trim().isLength({ min: 5 }).withMessage('Укажите адрес доставки или пункт выдачи'),
-    body('items').isArray({ min: 1 }).withMessage('Корзина пуста'),
-    body('promoCode').optional().trim()
+    body('name').trim().isLength({ min: 3 }),
+    body('phone').trim().isLength({ min: 10 }),
+    body('address').trim().isLength({ min: 5 }),
+    body('items').isArray({ min: 1 })
 ], async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, errors: errors.array() });
     try {
         const { name, phone, email, address, items, comment, promoCode } = req.body;
         const user = await getUser(req);
-
         let calculatedTotal = 0;
         const validItems = [];
         const MAX_QTY = 20;
@@ -364,17 +339,10 @@ app.post('/api/order', orderLimiter, [
         for (const item of items) {
             const p = await db.query('SELECT id, name, price, image FROM products WHERE id = $1 AND hidden = false', [item.id]);
             if (p.rows.length === 0) return res.status(400).json({ success: false, error: `Товар "${item.name}" больше не доступен` });
-
             const product = p.rows[0];
             const qty = Math.min(MAX_QTY, Math.max(1, Number(item.quantity) || 1));
             calculatedTotal += product.price * qty;
-            validItems.push({
-                id: product.id,
-                name: product.name,
-                price: product.price,
-                image: product.image,
-                quantity: qty
-            });
+            validItems.push({ id: product.id, name: product.name, price: product.price, image: product.image, quantity: qty });
         }
 
         if (promoCode) {
@@ -386,15 +354,11 @@ app.post('/api/order', orderLimiter, [
             }
         }
 
-        const result = await db.query(
-            `INSERT INTO orders (name, phone, email, address, comment, items, total, status, payment_status, user_login)
+        const result = await db.query(`INSERT INTO orders (name, phone, email, address, comment, items, total, status, payment_status, user_login)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
             [name, phone, email || (user ? user.email : null), address, comment || null, JSON.stringify(validItems), calculatedTotal, 'active', 'pending', user ? user.login : null]);
         const orderId = result.rows[0].id;
-
-        console.log(`🛒 Новый заказ №${orderId} от ${name} на сумму ${calculatedTotal} ₽`);
         await tgNotify(`🛒 *Новый заказ №${orderId}*\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n💰 Сумма: ${calculatedTotal} ₽`);
-
         res.status(200).json({ success: true, orderId, total: calculatedTotal });
     } catch (err) {
         console.error('Ошибка сохранения заказа:', err);
@@ -426,16 +390,24 @@ app.post('/api/order/status', requireAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ success: false }); }
 });
 
-// УДАЛЕНИЕ ЗАКАЗА (ИСПРАВЛЕНО ДЛЯ POSTGRESQL)
+// УДАЛЕНИЕ ЗАКАЗА (В АРХИВ)
 app.delete('/api/orders/:id', requireAdmin, async (req, res) => {
     try {
-        await db.query('DELETE FROM orders WHERE id = $1', [req.params.id]);
+        await db.query('UPDATE orders SET deleted_at = NOW() WHERE id = $1', [req.params.id]);
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ВОССТАНОВЛЕНИЕ ИЗ АРХИВА
+app.patch('/api/orders/:id', requireAdmin, async (req, res) => {
+    try {
+        const { deleted_at } = req.body;
+        if (deleted_at === null) await db.query('UPDATE orders SET deleted_at = NULL WHERE id = $1', [req.params.id]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // ================= ЮKASSA =================
-
 app.post('/api/pay', orderLimiter, async (req, res) => {
     try {
         const { orderId } = req.body;
@@ -450,7 +422,6 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
 
         const host = process.env.SITE_URL || `${req.protocol}://${req.get('host')}`;
         const idempKey = crypto.randomUUID();
-
         let items = [];
         try { items = typeof order.items === 'string' ? JSON.parse(order.items) : order.items; } catch(e) {}
 
@@ -458,9 +429,7 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
             description: item.name.substring(0, 128),
             quantity: String(item.quantity),
             amount: { value: Number(item.price).toFixed(2), currency: 'RUB' },
-            vat_code: 1,
-            payment_subject: 'commodity',
-            payment_mode: 'full_payment'
+            vat_code: 1, payment_subject: 'commodity', payment_mode: 'full_payment'
         }));
 
         const payload = {
@@ -469,13 +438,7 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
             confirmation: { type: 'redirect', return_url: `${host}/payment.html?orderId=${order.id}` },
             description: `Заказ №${order.id} — DropFlow`,
             metadata: { order_id: String(order.id) },
-            receipt: {
-                customer: {
-                    email: order.email || 'guest@dropflow.ru',
-                    phone: order.phone
-                },
-                items: receiptItems
-            }
+            receipt: { customer: { email: order.email || 'guest@dropflow.ru', phone: order.phone }, items: receiptItems }
         };
 
         const resp = await axios.post('https://api.yookassa.ru/v3/payments', payload, {
@@ -491,26 +454,19 @@ app.post('/api/pay', orderLimiter, async (req, res) => {
     }
 });
 
-// Вебхук от ЮKassa
 app.post('/api/yookassa/webhook', express.json({ type: '*/*' }), async (req, res) => {
     try {
         const event = req.body;
         if (!event || !event.object || !event.object.id) return res.status(400).send('Bad Request');
-        if (event.event !== 'payment.succeeded' && event.event !== 'payment.canceled') {
-            return res.status(200).send('ok');
-        }
+        if (event.event !== 'payment.succeeded' && event.event !== 'payment.canceled') return res.status(200).send('ok');
 
         const paymentId = event.object.id;
         const orderId = event.object.metadata && event.object.metadata.order_id;
-
         const shopId = process.env.YOOKASSA_SHOP_ID;
         const secretKey = process.env.YOOKASSA_SECRET_KEY;
         if (!shopId || !secretKey) return res.status(500).send('Config Error');
 
-        const check = await axios.get(`https://api.yookassa.ru/v3/payments/${paymentId}`, {
-            auth: { username: shopId, password: secretKey }
-        });
-
+        const check = await axios.get(`https://api.yookassa.ru/v3/payments/${paymentId}`, { auth: { username: shopId, password: secretKey } });
         const realPayment = check.data;
 
         if (realPayment.status === 'succeeded' && orderId) {
@@ -519,7 +475,6 @@ app.post('/api/yookassa/webhook', express.json({ type: '*/*' }), async (req, res
         } else if (realPayment.status === 'canceled' && orderId) {
             await db.query(`UPDATE orders SET payment_status='canceled' WHERE id=$1`, [orderId]);
         }
-
         res.status(200).send('ok');
     } catch (err) {
         console.error('Webhook error:', err.message);
@@ -536,7 +491,6 @@ app.get('/api/payment-status/:orderId', async (req, res) => {
 });
 
 // ================= ТОЧКИ ВЫДАЧИ =================
-
 app.get('/api/pickup', async (req, res) => {
     try {
         const r = await db.query('SELECT * FROM pickup_points ORDER BY city, name');
@@ -579,8 +533,7 @@ app.delete('/api/pickup/:id', requireAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ================= КОММЕНТАРИИ (ОТЗЫВЫ) =================
-
+// ================= КОММЕНТАРИИ =================
 app.get('/api/comments', async (req, res) => {
     try {
         const productId = req.query.productId;
@@ -592,20 +545,19 @@ app.get('/api/comments', async (req, res) => {
 });
 
 app.post('/api/comments', requireUser, [
-    body('text').trim().isLength({ min: 3, max: 1000 }).withMessage('Комментарий 3–1000 символов'),
-    body('rating').optional().isInt({ min: 1, max: 5 }).withMessage('Рейтинг от 1 до 5')
+    body('text').trim().isLength({ min: 3, max: 1000 }),
+    body('rating').optional().isInt({ min: 1, max: 5 })
 ], async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
     try {
         const { productId, text, rating } = req.body;
-        // Если в таблице comments есть колонка rating, она сохранится. Если нет - будет ошибка SQL.
         await db.query('INSERT INTO comments (product_id, user_login, user_name, text, rating, approved) VALUES ($1,$2,$3,$4,$5,false)',
             [productId, req.user.login, req.user.name, text, rating || 5]);
         res.json({ success: true, message: 'Комментарий отправлен на модерацию' });
-    } catch (err) { 
+    } catch (err) {
         console.error(err);
-        res.status(500).json({ success: false, error: 'Ошибка сервера (возможно нет колонки rating)' }); 
+        res.status(500).json({ success: false, error: 'Ошибка сервера' });
     }
 });
 
@@ -626,7 +578,6 @@ app.post('/api/comments/moderate', requireAdmin, async (req, res) => {
 });
 
 // ================= ПОЛЬЗОВАТЕЛИ =================
-
 app.get('/api/users', requireAdmin, async (req, res) => {
     try {
         const r = await db.query('SELECT login, name, email, phone, role, created_at FROM users ORDER BY id');
@@ -635,7 +586,6 @@ app.get('/api/users', requireAdmin, async (req, res) => {
 });
 
 // ================= ОБРАБОТЧИК ОШИБОК =================
-
 app.use((err, req, res, next) => {
     console.error('Ошибка запроса:', err.message);
     if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ success: false, error: 'Файл больше 5 МБ' });

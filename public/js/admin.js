@@ -12,8 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
             img.onload = () => {
                 let { width, height } = img;
                 const scale = Math.min(1, maxSide / Math.max(width, height));
-                width = Math.round(width * scale);
-                height = Math.round(height * scale);
+                width = Math.round(width * scale); height = Math.round(height * scale);
                 const canvas = document.createElement('canvas');
                 canvas.width = width; canvas.height = height;
                 canvas.getContext('2d').drawImage(img, 0, 0, width, height);
@@ -35,7 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
         let currentPageKey = 'about';
         let orderFilter = 'all';
         let selectedProductForLink = null;
-        
         let currentMedia = [];
         let currentVariants = [];
 
@@ -103,9 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = categories.map(c => `
                 <div style="background:var(--bg-3); padding:4px 8px; border-radius:6px; font-size:12px; display:flex; gap:4px; align-items:center;">
                     ${DFUtil.escapeHtml(c.name)}
-                    <button class="icon-btn danger" data-del-cat="${c.id}" style="font-size:10px; width:20px; height:20px;">
-                        <img src="images/delete.png" style="width:12px;height:12px;">
-                    </button>
+                    <button class="icon-btn danger" data-del-cat="${c.id}" style="font-size:10px; width:20px; height:20px;"><img src="images/delete.png" style="width:12px;height:12px;"></button>
                 </div>
             `).join('');
             container.querySelectorAll('[data-del-cat]').forEach(b => b.addEventListener('click', () => {
@@ -129,9 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
             box.innerHTML = currentMedia.map((m, i) => `
                 <div style="position:relative; width:60px; height:60px; border-radius:6px; overflow:hidden; border:1px solid var(--border);">
                     ${m.type === 'video' ? `<video src="${m.url}" style="width:100%;height:100%;object-fit:cover;" muted></video>` : `<img src="${m.url}" style="width:100%;height:100%;object-fit:cover;">`}
-                    <button type="button" data-del-media="${i}" style="position:absolute;top:0;right:0;background:rgba(0,0,0,0.6);color:#fff;border:none;width:16px;height:16px;font-size:10px;">
-                        <img src="images/delete.png" style="width:100%;height:100%;">
-                    </button>
+                    <button type="button" data-del-media="${i}" style="position:absolute;top:0;right:0;background:rgba(0,0,0,0.6);color:#fff;border:none;width:16px;height:16px;font-size:10px;"><img src="images/delete.png" style="width:100%;height:100%;"></button>
                 </div>
             `).join('');
             box.querySelectorAll('[data-del-media]').forEach(b => b.addEventListener('click', () => { currentMedia.splice(Number(b.dataset.delMedia), 1); renderMediaPreview(); }));
@@ -160,9 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="background:var(--bg-3); padding:6px; border-radius:6px; margin-bottom:6px;">
                     <div style="display:flex; gap:4px; margin-bottom:4px;">
                         <input type="text" value="${DFUtil.escapeHtml(v.name || '')}" placeholder="Название (цвет/вид)" data-var-name="${i}" class="input" style="flex:1;">
-                        <button type="button" data-del-var="${i}" class="btn-ghost" style="color:var(--danger); padding:4px 8px;">
-                            <img src="images/delete.png" style="width:14px;height:14px;">
-                        </button>
+                        <button type="button" data-del-var="${i}" class="btn-ghost" style="color:var(--danger); padding:4px 8px;"><img src="images/delete.png" style="width:14px;height:14px;"></button>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-bottom:4px;">
                         <input type="number" value="${v.price || 0}" placeholder="Цена" data-var-price="${i}" class="input">
@@ -195,9 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     preview.innerHTML = (v.media || []).map((m, mi) => `
                         <div style="position:relative; width:32px; height:32px; border-radius:4px; overflow:hidden; border:1px solid var(--border);">
                             ${m.type === 'video' ? `<video src="${m.url}" style="width:100%;height:100%;object-fit:cover;" muted></video>` : `<img src="${m.url}" style="width:100%;height:100%;object-fit:cover;">`}
-                            <button type="button" data-del-var-media="${i}-${mi}" style="position:absolute;top:0;right:0;background:rgba(0,0,0,0.6);color:#fff;border:none;width:16px;height:16px;padding:0;">
-                                <img src="images/delete.png" style="width:100%;height:100%;">
-                            </button>
+                            <button type="button" data-del-var-media="${i}-${mi}" style="position:absolute;top:0;right:0;background:rgba(0,0,0,0.6);color:#fff;border:none;width:16px;height:16px;padding:0;"><img src="images/delete.png" style="width:100%;height:100%;"></button>
                         </div>
                     `).join('');
                     preview.querySelectorAll('[data-del-var-media]').forEach(b => b.addEventListener('click', () => {
@@ -253,18 +243,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="font-size:12px; font-weight:600; color:#fff; margin-bottom:2px;">${DFUtil.escapeHtml(p.name)}</div>
                     <div style="font-size:11px; color:var(--accent); margin-bottom:4px;">${DFUtil.formatPrice(p.price)}</div>
                     <div style="display:flex; gap:2px; align-items:center;">
-                        <button class="btn-icon-admin" data-preview-product="${p.id}" title="Просмотр" style="width:26px; height:26px;">
-                            <img src="images/eye.png" style="width:12px;">
-                        </button>
-                        <button class="btn-icon-admin" data-link-product="${p.id}" title="Ссылка" style="width:26px; height:26px;">
-                            <img src="images/link.png" style="width:12px;">
-                        </button>
-                        <button class="btn-icon-admin" data-edit="${p.id}" title="Ред." style="width:26px; height:26px;">
-                            <img src="images/redact.png" style="width:12px;">
-                        </button>
-                        <button class="btn-icon-admin danger" data-delete="${p.id}" title="Удал." style="width:26px; height:26px;">
-                            <img src="images/delete.png" style="width:12px;">
-                        </button>
+                        <button class="btn-icon-admin" data-preview-product="${p.id}" title="Просмотр" style="width:26px; height:26px;"><img src="images/eye.png" style="width:12px;"></button>
+                        <button class="btn-icon-admin" data-link-product="${p.id}" title="Ссылка" style="width:26px; height:26px;"><img src="images/link.png" style="width:12px;"></button>
+                        <button class="btn-icon-admin" data-edit="${p.id}" title="Ред." style="width:26px; height:26px;"><img src="images/redact.png" style="width:12px;"></button>
+                        <button class="btn-icon-admin danger" data-delete="${p.id}" title="Удал." style="width:26px; height:26px;"><img src="images/delete.png" style="width:12px;"></button>
                     </div>
                 </div>
             `;
@@ -336,8 +318,10 @@ document.addEventListener('DOMContentLoaded', () => {
             productModal.classList.add('open');
         });
 
-        productForm?.addEventListener('submit', async e => {
+               productForm?.addEventListener('submit', async e => {
             e.preventDefault();
+            
+            // Собираем данные из формы
             const fd = new FormData(productForm);
             const cleanVariants = currentVariants.filter(v => v.name.trim() !== '');
 
@@ -354,16 +338,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 hidden: false
             };
             
+            // Если есть картинка, ставим её основной
             if (currentMedia.length > 0) {
                 const firstImg = currentMedia.find(m => m.type === 'image');
                 if (firstImg) data.image = firstImg.url;
             }
+
+            // Берем текущее состояние товара (скрыт/ссылка), если редактируем
             const existing = products.find(p => p.id === data.id);
-            if (existing) { data.hidden = existing.hidden; data.link = existing.link; }
+            if (existing) { 
+                data.hidden = existing.hidden; 
+                data.link = existing.link; 
+            }
             
-            await api('/api/products', { method: 'POST', body: JSON.stringify(data) });
-            await loadData();
-            productModal.classList.remove('open');
+            try {
+                // Отправляем на сервер
+                const res = await api('/api/products', { method: 'POST', body: JSON.stringify(data) });
+                
+                if (res.success) {
+                    DFUtil.toast('Товар сохранен', 'success');
+                    await loadData();
+                    productModal.classList.remove('open');
+                } else {
+                    DFUtil.toast(res.error || 'Ошибка сохранения', 'error');
+                }
+            } catch (err) {
+                console.error('Ошибка отправки:', err);
+                DFUtil.toast('Ошибка сети при сохранении', 'error');
+            }
         });
 
         const titles = {
@@ -395,8 +397,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const box = document.getElementById('adminOrdersList');
             if (!box) return;
             let list = orders.slice();
-            if (orderFilter === 'deleted') list = list.filter(o => o.deleted);
-            else { list = list.filter(o => !o.deleted); if (orderFilter !== 'all') list = list.filter(o => o.status === orderFilter); }
+            if (orderFilter === 'deleted') list = list.filter(o => o.deleted_at);
+            else { list = list.filter(o => !o.deleted_at); if (orderFilter !== 'all') list = list.filter(o => o.status === orderFilter); }
 
             if (!list.length) { box.innerHTML = '<div class="list-empty">Заказов нет</div>'; return; }
 
@@ -441,14 +443,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display:flex; gap:4px; margin-top:8px;">
                     <button class="btn-accent" id="orderSaveBtn" style="flex:1; padding:6px;">Сохранить статус</button>
-                    ${o.deleted
+                    ${o.deleted_at
                         ? `<button class="btn-ghost" id="orderRestoreBtn" style="padding:6px;">Восстановить</button>`
                         : `<button class="btn-ghost" id="orderDeleteBtn" style="padding:6px; color:var(--danger);">Удалить</button>`}
                 </div>
             `;
             document.getElementById('orderSaveBtn').onclick = async () => {
                 const status = document.getElementById('orderStatusSelect').value;
-                await api('/api/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ status }) });
+                await api('/api/order/status', { method: 'POST', body: JSON.stringify({ id: o.id, status }) });
                 await loadData();
                 document.getElementById('orderModal').classList.remove('open');
             };
@@ -460,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
             document.getElementById('orderRestoreBtn')?.addEventListener('click', async () => {
-                await api('/api/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ deleted: false }) });
+                await api('/api/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ deleted_at: null }) });
                 await loadData();
                 document.getElementById('orderModal').classList.remove('open');
             });
@@ -595,11 +597,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `).join('');
             box.querySelectorAll('[data-approve-comment]').forEach(b => b.addEventListener('click', async () => {
-                await api('/api/comments/' + b.dataset.approveComment + '/approve', { method: 'POST' });
+                await api('/api/comments/moderate', { method: 'POST', body: JSON.stringify({ id: Number(b.dataset.approveComment), action: 'approve' }) });
                 await loadData();
             }));
             box.querySelectorAll('[data-reject-comment]').forEach(b => b.addEventListener('click', async () => {
-                await api('/api/comments/' + b.dataset.rejectComment, { method: 'DELETE' });
+                await api('/api/comments/moderate', { method: 'POST', body: JSON.stringify({ id: Number(b.dataset.rejectComment), action: 'reject' }) });
                 await loadData();
             }));
         }
@@ -696,9 +698,17 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target === m) m.classList.remove('open');
         }));
 
-        goToLinkBtn?.addEventListener('click', () => {
+        goToLinkBtn?.addEventListener('click', async () => {
             const url = linkInput.value.trim();
+            if (!selectedProductForLink) return;
+            
+            if (selectedProductForLink.link !== url) {
+                await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: url }) });
+                await loadData();
+            }
+            
             if (url) window.open(url, '_blank');
+            linkModal.classList.remove('open');
         });
 
         deleteLinkBtn?.addEventListener('click', async () => {
@@ -707,12 +717,6 @@ document.addEventListener('DOMContentLoaded', () => {
             await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: '' }) });
             await loadData();
             linkModal.classList.remove('open');
-        });
-
-        linkInput?.addEventListener('change', async () => {
-            if (!selectedProductForLink) return;
-            await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: linkInput.value.trim() }) });
-            await loadData();
         });
 
         adminProductSearch?.addEventListener('input', renderProducts);

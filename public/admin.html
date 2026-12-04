@@ -117,7 +117,7 @@
             <div style="display:flex; gap:4px; align-items:center;">
                 <button class="btn-accent" id="savePagesBtn" style="padding:6px 10px; font-size:12px;">Сохранить</button>
                 <button type="button" class="btn-ghost" id="addLinkBtn" style="padding:6px;" title="Вставить ссылку">
-                    <img src="images/ссылка.png" alt="Ссылка" style="width:24px; height:24px;">
+                    <img src="images/link.png" alt="Ссылка" style="width:24px; height:24px;">
                 </button>
             </div>
         </section>
@@ -127,7 +127,9 @@
                 <h3 style="font-size:13px; margin-bottom:4px;">Баннер-реклама</h3>
                 <input type="file" id="bannerImage" accept="image/*" hidden>
                 <button type="button" class="btn-ghost" onclick="document.getElementById('bannerImage').click()" style="padding:4px 8px; font-size:12px;">📁 Загрузить</button>
-                <button type="button" class="btn-delete-img" data-delete-img="bannerImage" style="display:none; padding:4px 8px; font-size:12px;">🗑 Удалить</button>
+                <button type="button" class="btn-delete-img" data-delete-img="bannerImage" style="display:none; padding:4px 8px; font-size:12px;">
+                    <img src="images/delete.png" style="width: 14px;">
+                </button>
                 <span id="bannerImageName" style="font-size:11px; color:var(--text-2); margin-left:4px;"></span>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:8px;">
@@ -172,10 +174,12 @@
             </div>
 
             <div class="form-row"><label style="font-size:12px;">Описание</label><textarea name="description" class="input" rows="3"></textarea></div>
-           <div class="form-row">
-    <label style="font-size:12px;">Размеры (через запятую)</label>
-    <input type="text" name="sizes" id="productSizes" class="input" placeholder="S, M, L">
-</div>
+            
+            <div class="form-row">
+                <label style="font-size:12px;">Размеры (через запятую)</label>
+                <input type="text" name="sizes" id="productSizes" class="input" placeholder="S, M, L">
+            </div>
+
             <div style="display:flex; gap:4px; margin-top:6px;">
                 <button type="submit" class="btn-accent" style="flex:1; padding:6px;">Сохранить</button>
                 <button type="button" class="btn-ghost" data-close="productModal" style="flex:1; padding:6px;">Отмена</button>
@@ -192,7 +196,7 @@
         <div style="display:flex; gap:4px; margin-bottom:6px;">
             <input type="text" id="linkInput" class="input" placeholder="https://...">
             <button type="button" class="btn-icon-admin danger" id="deleteLinkBtn" title="Очистить">
-                <img src="images/delete.png" alt="Удалить">
+                <img src="images/delete.png" alt="Удалить" style="width: 14px; height: 14px;">
             </button>
         </div>
         <button type="button" class="btn-accent full" id="goToLinkBtn" style="padding:6px;">Перейти по ссылке</button>
@@ -236,6 +240,7 @@
         </div>
     </div>
 </div>
+
 <!-- МОДАЛКА: БЫСТРЫЙ ПРОСМОТР В АДМИНКЕ -->
 <div id="previewProductModal" class="modal">
     <div class="modal-content small" style="max-width: 320px;">

@@ -143,8 +143,12 @@
             <button id="logoutFromProfile" class="btn-ghost" style="font-size:11px; padding:4px 8px;">Выйти</button>
         </div>
         <div class="tabs" style="display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:8px;">
-            <button class="tab active" data-profile-tab="orders" style="padding:6px 10px; font-size:12px;">Заказы</button>
-            <button class="tab" data-profile-tab="review" style="padding:6px 10px; font-size:12px;">Отзыв</button>
+            <button class="tab active" data-profile-tab="orders" style="padding:6px 10px;">
+                <img src="images/orig.png" alt="Заказы">
+            </button>
+            <button class="tab" data-profile-tab="review" style="padding:6px 10px;">
+                <img src="images/com.png" alt="Отзывы">
+            </button>
         </div>
         <div id="profileOrders" class="profile-tab-content"><div id="myOrdersList"></div></div>
         <div id="profileReview" class="profile-tab-content" style="display:none;">

@@ -317,3 +317,14 @@
     .admin-nav { flex-direction: row; flex-wrap: wrap; }
     .admin-nav-item { flex: 1 1 auto; text-align: center; }
 }
+/* Выравнивание карточек в админке */
+#adminProductsList > div {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+#adminProductsList > div > div:last-child {
+    margin-top: auto; /* Прижимает кнопки к низу */
+    padding-top: 4px;
+}
