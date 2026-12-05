@@ -1,23 +1,30 @@
 const fs = require('fs');
 const axios = require('axios');
 const db = require('./database');
+const path = require('path')
 require('dotenv').config();
 
 const GEOCODER_KEY = 'd4ff7a48-1bd1-4139-976e-9c8ed522893d'; 
 
 async function importPoints() {
-    console.log('🚀 Начинаем импорт ПВЗ...');
+    console.log('🚀 Начинаем импорт ПВЗ (ТЕСТОВЫЙ РЕЖИМ)...');
 
-    if (!fs.existsSync('points.txt')) {
-        console.error('❌ Файл points.txt не найден!');
+    // Берем имя файла из аргументов, по умолчанию ищем в папке parts
+    let fileName = process.argv[2] || 'part1.txt';
+    if (!fileName.includes('/') && !fileName.includes('\\')) {
+        fileName = path.join('parts', fileName); // Если имя без пути, ищем в папке parts
+    }
+
+    if (!fs.existsSync(fileName)) {
+        console.error(`❌ Файл ${fileName} не найден!`);
         return;
     }
     
-    const content = fs.readFileSync('points.txt', 'utf8');
-    // Разбиваем на строки и убираем пустые
+    const content = fs.readFileSync(fileName, 'utf8');
+    // ... (остальной код без изменений)
     const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
     
-    console.log(`📄 Найдено строк: ${lines.length}`);
+    console.log(`📄 Найдено строк в файле ${fileName}: ${lines.length}`);
 
     let successCount = 0;
     let errorCount = 0;
@@ -40,7 +47,14 @@ async function importPoints() {
         }
 
         try {
-            // Отправляем ПОЛНЫЙ адрес в Геокодер
+            // ===== ЗАГЛУШКА (НЕ ОТПРАВЛЯЕТ ЗАПРОС В ЯНДЕКС) =====
+            console.log(`[ТЕСТ] [${i + 1}/${lines.length}] Город: ${city} | Адрес: ${address}`);
+            successCount++;
+            continue; // Пропускаем реальный запрос и сохранение в БД
+            // ====================================================
+
+            /* 
+            // ЭТОТ КОД НУЖНО БУДЕТ РАСКОММЕНТИРОВАТЬ ЗАВТРА, КОГДА УБЕРЕМ ЗАГЛУШКУ
             const url = `https://geocode-maps.yandex.ru/1.x/?apikey=${GEOCODER_KEY}&geocode=${encodeURIComponent(rawLine)}&format=json&limit=1`;
             const response = await axios.get(url);
             
@@ -56,7 +70,6 @@ async function importPoints() {
             const lng = parseFloat(pos[0]);
             const lat = parseFloat(pos[1]);
 
-            // Сохраняем в базу
             await db.query(
                 'INSERT INTO pickup_points (name, address, city, lat, lng) VALUES ($1, $2, $3, $4, $5)',
                 ['Пункт выдачи СДЭК', address, city, lat, lng]
@@ -65,8 +78,8 @@ async function importPoints() {
             successCount++;
             console.log(`✅ [${i + 1}/${lines.length}] ${rawLine.substring(0, 40)}... (${lat}, ${lng})`);
 
-            // Задержка 200 мс, чтобы не превысить лимиты
             await new Promise(r => setTimeout(r, 200));
+            */
 
         } catch (err) {
             console.error(`❌ [${i + 1}] Ошибка: ${rawLine.substring(0, 30)}...`, err.message);
@@ -75,8 +88,8 @@ async function importPoints() {
     }
 
     console.log('\n========================================');
-    console.log(`🎉 Импорт завершен!`);
-    console.log(`✅ Успешно: ${successCount}`);
+    console.log(`🎉 ТЕСТ ЗАВЕРШЕН!`);
+    console.log(`✅ Успешно обработано строк: ${successCount}`);
     console.log(`❌ Ошибок: ${errorCount}`);
     console.log('========================================');
     process.exit(0);
