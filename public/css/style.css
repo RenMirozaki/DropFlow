@@ -202,11 +202,13 @@ button { font-family: inherit; cursor: pointer; }
 .btn-add-cart {
     flex: 1; height: 36px; padding: 0;
     display: flex; align-items: center; justify-content: center;
-    background: var(--success); border: none; border-radius: 8px;
+    background: var(--bg-3); 
+    border: 1px solid var(--border); 
+    border-radius: 8px;
     transition: background 0.2s; cursor: pointer;
 }
-.btn-add-cart:hover { background: #3d9b68; }
-.btn-add-cart img { width: 18px; height: 18px; filter: brightness(0) invert(1); }
+.btn-add-cart:hover { border-color: var(--bg-3); }
+.btn-add-cart img { width: 18px; height: 18px; }
 .btn-icon-square {
     width: 36px; height: 36px;
     display: flex; align-items: center; justify-content: center;

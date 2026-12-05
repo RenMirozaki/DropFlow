@@ -28,16 +28,11 @@ async function initDB() {
                 payment_status VARCHAR(50) DEFAULT 'pending',
                 user_login VARCHAR(100),
                 yookassa_payment_id VARCHAR(255),
-                "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                deleted_at TIMESTAMP
             );
         `);
-        await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status VARCHAR(50) DEFAULT 'pending'`);
-        await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_login VARCHAR(100)`);
-        await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS yookassa_payment_id VARCHAR(255)`);
-        
-        // Индексы для заказов
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_orders_user_login ON orders(user_login)`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders("createdAt")`);
+        await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP`);
 
         // ТОВАРЫ
         await pool.query(`
@@ -52,12 +47,19 @@ async function initDB() {
                 hidden BOOLEAN DEFAULT false,
                 image TEXT,
                 description TEXT,
+                variants JSONB DEFAULT '[]',
+                sizes JSONB DEFAULT '[]',
+                media JSONB DEFAULT '[]',
+                link TEXT,
                 reviews JSONB DEFAULT '[]'
             );
         `);
-        // Индексы для товаров
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_products_hidden ON products(hidden)`);
+        
+        // Автоматически добавляем недостающие колонки, если таблица уже была создана ранее
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS variants JSONB DEFAULT '[]'`);
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS sizes JSONB DEFAULT '[]'`);
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS media JSONB DEFAULT '[]'`);
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS link TEXT`);
 
         // КАТЕГОРИИ
         await pool.query(`
@@ -80,9 +82,8 @@ async function initDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
-        // Индекс для пользователей
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_users_login ON users(login)`);
 
+        // Создаем админа, если его нет
         const adminCheck = await pool.query(`SELECT id FROM users WHERE login = 'admin'`);
         if (adminCheck.rows.length === 0) {
             const bcrypt = require('bcrypt');
@@ -91,7 +92,7 @@ async function initDB() {
                 `INSERT INTO users (login, password_hash, name, email, phone, role) VALUES ('admin',$1,'Администратор','admin@dropflow.ru','+7 (999) 000-00-00','admin')`,
                 [hash]
             );
-            console.log('👤 Создан админ: login "admin", пароль "admin123" — смените его после первого входа!');
+            console.log('👤 Создан админ: login "admin", пароль "admin123"');
         }
 
         // ПРОМОКОДЫ
@@ -104,10 +105,6 @@ async function initDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
-        const promoCount = await pool.query(`SELECT COUNT(*) FROM promos`);
-        if (Number(promoCount.rows[0].count) === 0) {
-            await pool.query(`INSERT INTO promos (code, type, value) VALUES ('WELCOME10','percent',10), ('FLOW500','fixed',500) ON CONFLICT DO NOTHING`);
-        }
 
         // СТРАНИЦЫ
         await pool.query(`
@@ -125,7 +122,7 @@ async function initDB() {
             );
         `);
 
-        // ТОЧКИ ВЫДАЧИ СДЭК
+        // ТОЧКИ ВЫДАЧИ
         await pool.query(`
             CREATE TABLE IF NOT EXISTS pickup_points (
                 id SERIAL PRIMARY KEY,
@@ -137,9 +134,8 @@ async function initDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_pickup_city ON pickup_points(city)`);
 
-        // КОММЕНТАРИИ
+        // КОММЕНТАРИИ (Добавлена колонка rating для звезд)
         await pool.query(`
             CREATE TABLE IF NOT EXISTS comments (
                 id SERIAL PRIMARY KEY,
@@ -147,12 +143,12 @@ async function initDB() {
                 user_login VARCHAR(100),
                 user_name VARCHAR(255),
                 text TEXT NOT NULL,
+                rating INTEGER DEFAULT 5,
                 approved BOOLEAN DEFAULT false,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_comments_product ON comments(product_id)`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_comments_approved ON comments(approved)`);
+        await pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS rating INTEGER DEFAULT 5`);
 
         console.log('✅ Таблицы в PostgreSQL успешно проверены/созданы (с индексами).');
     } catch (err) {

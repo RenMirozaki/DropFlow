@@ -127,9 +127,9 @@
                 <h3 style="font-size:13px; margin-bottom:4px;">Баннер-реклама</h3>
                 <input type="file" id="bannerImage" accept="image/*" hidden>
                 <button type="button" class="btn-ghost" onclick="document.getElementById('bannerImage').click()" style="padding:4px 8px; font-size:12px;">📁 Загрузить</button>
-                <button type="button" class="btn-delete-img" data-delete-img="bannerImage" style="display:none; padding:4px 8px; font-size:12px;">
-                    <img src="images/delete.png" style="width: 14px;">
-                </button>
+                <button type="button" class="btn-ghost" data-delete-img="bannerImage" style="display:none; padding:4px 8px; font-size:12px; color: var(--danger);">
+                  <img src="images/delete.png" style="width: 16px; height: 16px; object-fit: contain;">
+                </button>               
                 <span id="bannerImageName" style="font-size:11px; color:var(--text-2); margin-left:4px;"></span>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:8px;">
@@ -170,8 +170,7 @@
             <div class="form-row">
                 <label style="font-size:12px;">Варианты (цвет/вид)</label>
                 <div id="variantsList"></div>
-                <button type="button" class="btn-ghost" id="addVariantBtn" style="padding:4px;">+ Вариант</button>
-            </div>
+<button type="button" class="btn-ghost" id="addVariantBtn" style="padding:4px;">+ Товар</button>            </div>
 
             <div class="form-row"><label style="font-size:12px;">Описание</label><textarea name="description" class="input" rows="3"></textarea></div>
             
