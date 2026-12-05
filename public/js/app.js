@@ -101,10 +101,8 @@ function renderProducts() {
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
                 <h3 class="product-name">${esc(p.name)}</h3>
-<div class="product-price">
-    ${p.old_price ? `<s style="color: var(--danger); font-size: 12px; margin-right: 4px;">${price(p.old_price)}</s>` : ''}
-    <span style="color: var(--success);">${price(p.price)}</span>
-</div>                <div class="product-actions">
+                <div class="product-price">${price(p.price)}</div>
+                <div class="product-actions">
                     <button class="btn-accent btn-add-cart" data-action="add" title="В корзину">
                         <img src="images/cart.png" alt="В корзину">
                     </button>
@@ -223,11 +221,11 @@ function openQuickView(id) {
             <div class="qv-media">${renderMediaHtml(current.media || p.media, p)}</div>
             <div class="quick-view-info">
                 <span class="product-category">${esc(current.category || p.category || '')}</span>
-                <h2 style="color:#fff; margin: 4px 0;">${esc(current.name || p.name)}</h2>
-                <div class="product-price" style="font-size:24px; margin-bottom: 8px;">${price(current.price || p.price)}</div>
+                <h2 style="color:#fff;">${esc(current.name || p.name)}</h2>
+                <div class="product-price" style="font-size:24px;">${price(current.price || p.price)}</div>
                 <div class="qv-thumbs" style="display:flex; gap:4px; margin:8px 0; flex-wrap:wrap;">
                     ${variants.map((v, i) => `
-                        <button class="qv-thumb" data-var-index="${i}" style="width:40px;height:40px;border-radius:6px;overflow:hidden;border:1px solid var(--border);padding:0;background:none;cursor:pointer;">
+                        <button class="qv-thumb" data-var-index="${i}" style="width:48px;height:48px;border-radius:6px;overflow:hidden;border:1px solid var(--border);padding:0;background:none;cursor:pointer;">
                             ${(v.media && v.media[0])
                                 ? (v.media[0].type === 'video'
                                     ? `<video src="${esc(v.media[0].url)}" muted style="width:100%;height:100%;object-fit:cover;"></video>`
@@ -239,8 +237,8 @@ function openQuickView(id) {
                 <div class="qv-sizes" style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
                     ${(current.sizes || []).map(s => `<button class="btn-ghost qv-size" data-size="${esc(s)}" style="padding:4px 8px; font-size:12px;">${esc(s)}</button>`).join('')}
                 </div>
-                <p style="color:var(--text-2); font-size:13px; margin-bottom: 12px;">${esc(current.description || p.description || '')}</p>
-                <div style="display:flex; gap:6px; margin-top:auto;">
+                <p style="color:var(--text-2); font-size:14px;">${esc(current.description || p.description || '')}</p>
+                <div style="display:flex; gap:6px; margin-top:8px;">
                     <button class="btn-accent btn-add-cart" data-qv-add="${p.id}" title="В корзину">
                         <img src="images/cart.png" alt="В корзину">
                     </button>
@@ -259,18 +257,8 @@ function renderPage(key) {
         page = `<p><b>Компания:</b> ${esc(s.legalName || '')}</p><p><b>ИНН:</b> ${esc(s.inn || '')}</p><p><b>Email:</b> ${esc(s.email || '')}</p><p><b>Телефон:</b> ${esc(s.phone || '')}</p><p><b>Адрес:</b> ${esc(s.address || '')}</p>`;
     }
     const titles = { about: 'О нас', delivery: 'Доставка и оплата', faq: 'Часто спрашивают', offer: 'Публичная оферта', privacy: 'Политика конфиденциальности', 'personal-data': 'Обработка персональных данных', contacts: 'Контакты' };
-    
-    // Добавляем обработку кликов для FAQ
     $('pageBody').innerHTML = `<h2 class="modal-title" style="margin-bottom:12px;">${titles[key] || key}</h2><div style="color:var(--text-2); font-size:14px; line-height:1.7;">${page}</div>`;
     $('pageModal').classList.add('open');
-
-    // Вешаем события на вопросы
-    $('pageBody').querySelectorAll('.faq-q').forEach(btn => {
-        btn.onclick = () => {
-            const item = btn.closest('.faq-item');
-            if (item) item.classList.toggle('open');
-        };
-    });
 }
 
 function openCheckout() {
@@ -286,7 +274,6 @@ function openCheckout() {
 }
 
 async function loadPickupPointsForMap() {
-    // Если точки уже загружены, просто перерисовываем карту
     if (state.pickupPoints.length) {
         initPickupMap();
         return;
@@ -300,56 +287,54 @@ async function loadPickupPointsForMap() {
 }
 
 function initPickupMap() {
-    // Проверяем, загрузился ли API Яндекса
     if (typeof ymaps === 'undefined') {
-        console.error('Яндекс Карты API не загружен. Проверьте ключ.');
+        console.error('Яндекс Карты API не загружен.');
         return;
     }
-
     ymaps.ready(() => {
-        // Создаем карту
         const map = new ymaps.Map('pickupMap', {
-            center: [55.75, 37.61], // Центр по умолчанию (Москва)
-            zoom: 10,
+            center: [55.75, 37.61],
+            zoom: 5,
             controls: ['zoomControl', 'fullscreenControl']
         });
-
-        // Очищаем старые метки (если карта перерисовывается)
         map.geoObjects.removeAll();
-
-        // Добавляем метки для каждой точки из базы
         let hasPoints = false;
+        
         state.pickupPoints.forEach(point => {
-            if (!point.lat || !point.lng) return; // Пропускаем, если нет координат
+            if (!point.lat || !point.lng) return;
             hasPoints = true;
-
             const placemark = new ymaps.Placemark([point.lat, point.lng], {
                 balloonContent: `<b>${point.city}</b><br>${point.address}<br><span style="color:gray">${point.name || 'ПВЗ'}</span>`,
                 hintContent: `${point.city}, ${point.address}`
-            }, {
-                preset: 'islands#blueIcon' // Синяя метка
-            });
+            }, { preset: 'islands#blueIcon' });
 
-            // По клику на метку — выбираем этот ПВЗ
-            placemark.events.add('click', () => {
-                selectPickup(point.id);
-            });
-
+            placemark.events.add('click', () => { selectPickup(point.id); });
             map.geoObjects.add(placemark);
         });
 
-        // Если точки есть, центрируем карту на первой
         if (hasPoints && state.pickupPoints[0].lat) {
             map.setCenter([state.pickupPoints[0].lat, state.pickupPoints[0].lng], 10);
         }
     });
 }
 
-function renderPickupListForMap() {
+function renderPickupListForMap(filterText = '') {
     const box = $('pickupPointsList');
     if (!box) return;
-    if (!state.pickupPoints.length) { box.innerHTML = '<div class="cart-empty">Пунктов нет</div>'; return; }
-    box.innerHTML = state.pickupPoints.map(p => `
+    
+    const query = filterText.toLowerCase().trim();
+    const filtered = state.pickupPoints.filter(p => {
+        if (!query) return true;
+        return (p.city || '').toLowerCase().includes(query) || 
+               (p.address || '').toLowerCase().includes(query);
+    });
+
+    if (!filtered.length) { 
+        box.innerHTML = '<div class="cart-empty">Ничего не найдено</div>'; 
+        return; 
+    }
+    
+    box.innerHTML = filtered.map(p => `
         <div class="order-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; margin-bottom:4px;" data-pickup-id="${p.id}">
             <div><b style="color:#fff; font-size:13px;">${esc(p.city)}, ${esc(p.address)}</b><div style="font-size:11px; color:var(--text-3);">${esc(p.name || 'ПВЗ')}</div></div>
             <span style="color:var(--accent); font-size:12px;">Выбрать</span>
@@ -609,9 +594,14 @@ function bindEvents() {
 
     $('openMapBtn')?.addEventListener('click', async () => {
         $('mapModal').classList.add('open');
+        $('pickupSearchInput').value = '';
         await loadPickupPointsForMap();
         renderPickupListForMap();
     });
+    $('pickupSearchInput')?.addEventListener('input', (e) => {
+        renderPickupListForMap(e.target.value);
+    });
+
     $('closeMapModal')?.addEventListener('click', () => $('mapModal').classList.remove('open'));
     $('mapModal')?.addEventListener('click', e => { if (e.target === $('mapModal')) $('mapModal').classList.remove('open'); });
     $('pickupPointsList')?.addEventListener('click', e => {
