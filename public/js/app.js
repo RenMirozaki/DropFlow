@@ -286,12 +286,63 @@ function openCheckout() {
 }
 
 async function loadPickupPointsForMap() {
-    if (state.pickupPoints.length) return;
+    // Если точки уже загружены, просто перерисовываем карту
+    if (state.pickupPoints.length) {
+        initPickupMap();
+        return;
+    }
     try {
         const res = await fetch('/api/pickup');
         const data = await res.json();
         state.pickupPoints = Array.isArray(data) ? data : (data.points || []);
+        initPickupMap();
     } catch (e) { toast('Не удалось загрузить ПВЗ', 'error'); }
+}
+
+function initPickupMap() {
+    // Проверяем, загрузился ли API Яндекса
+    if (typeof ymaps === 'undefined') {
+        console.error('Яндекс Карты API не загружен. Проверьте ключ.');
+        return;
+    }
+
+    ymaps.ready(() => {
+        // Создаем карту
+        const map = new ymaps.Map('pickupMap', {
+            center: [55.75, 37.61], // Центр по умолчанию (Москва)
+            zoom: 10,
+            controls: ['zoomControl', 'fullscreenControl']
+        });
+
+        // Очищаем старые метки (если карта перерисовывается)
+        map.geoObjects.removeAll();
+
+        // Добавляем метки для каждой точки из базы
+        let hasPoints = false;
+        state.pickupPoints.forEach(point => {
+            if (!point.lat || !point.lng) return; // Пропускаем, если нет координат
+            hasPoints = true;
+
+            const placemark = new ymaps.Placemark([point.lat, point.lng], {
+                balloonContent: `<b>${point.city}</b><br>${point.address}<br><span style="color:gray">${point.name || 'ПВЗ'}</span>`,
+                hintContent: `${point.city}, ${point.address}`
+            }, {
+                preset: 'islands#blueIcon' // Синяя метка
+            });
+
+            // По клику на метку — выбираем этот ПВЗ
+            placemark.events.add('click', () => {
+                selectPickup(point.id);
+            });
+
+            map.geoObjects.add(placemark);
+        });
+
+        // Если точки есть, центрируем карту на первой
+        if (hasPoints && state.pickupPoints[0].lat) {
+            map.setCenter([state.pickupPoints[0].lat, state.pickupPoints[0].lng], 10);
+        }
+    });
 }
 
 function renderPickupListForMap() {

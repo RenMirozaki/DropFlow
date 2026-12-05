@@ -566,18 +566,35 @@ document.addEventListener('DOMContentLoaded', () => {
             loadPickup();
         });
 
-        document.getElementById('pickupBulkBtn')?.addEventListener('click', async () => {
+                document.getElementById('pickupBulkBtn')?.addEventListener('click', async () => {
             const text = document.getElementById('pickupBulkText').value.trim();
             if (!text) return;
-            const rows = text.split('\n').map(l => l.split(';').map(s => s.trim())).filter(r => r[0] && r[2]);
-            for (const [city, name, address, lat, lng] of rows) {
-                await api('/api/pickup', { method: 'POST', body: JSON.stringify({
-                    city, name: name || '', address,
-                    lat: lat ? Number(lat) : null, lng: lng ? Number(lng) : null
-                }) });
+            
+            const btn = document.getElementById('pickupBulkBtn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Загрузка...';
+            btn.disabled = true;
+
+            try {
+                // Отправляем все точки ОДНИМ запросом на /api/pickup/bulk
+                const res = await api('/api/pickup/bulk', { 
+                    method: 'POST', 
+                    body: JSON.stringify({ text: text }) 
+                });
+                
+                if (res.success) {
+                    DFUtil.toast(`Успешно добавлено точек: ${res.total}`, 'success');
+                    document.getElementById('pickupBulkText').value = '';
+                    loadPickup();
+                } else {
+                    DFUtil.toast(res.error || 'Ошибка загрузки', 'error');
+                }
+            } catch (e) {
+                DFUtil.toast('Ошибка сети', 'error');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
             }
-            document.getElementById('pickupBulkText').value = '';
-            loadPickup();
         });
 
         function renderPendingComments() {

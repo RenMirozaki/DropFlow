@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DropFlow — Товары, которые делают дом</title>
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=d4ff7a48-1bd1-4139-976e-9c8ed522893d&lang=ru_RU" type="text/javascript"></script>
     <link rel="icon" type="image/png" href="images/logo1.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0b1712">
@@ -116,7 +117,7 @@
         <button class="close-btn" id="closeMapModal">×</button>
         <h2 class="modal-title">Выберите ПВЗ</h2>
         <div id="pickupMapWrap" style="height: 300px; border-radius: 8px; overflow: hidden; margin-bottom: 8px;">
-            <iframe id="pickupMap" style="width:100%; height:100%; border:0;" loading="lazy"></iframe>
+            <div id="pickupMap" style="width:100%; height:300px; border-radius:8px;"></div>
         </div>
         <div id="pickupPointsList" style="max-height: 150px; overflow-y: auto;"></div>
     </div>
