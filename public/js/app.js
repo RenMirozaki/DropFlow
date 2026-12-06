@@ -78,13 +78,11 @@ function filteredProducts() {
     return state.products.filter(p => (state.category === 'all' || p.category === state.category) && (!q || (p.name||'').toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q)));
 }
 
-function renderMediaHtml(media, p) {
+function renderMediaHtml(media, p, sideClass = '') {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
     const m = arr[0];
-    
-    // Оборачиваем медиа в контейнер с классом для анимации
     return `
-        <div class="media-container">
+        <div class="media-container ${sideClass}">
             ${m.type === 'video'
                 ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
                 : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
@@ -589,55 +587,69 @@ function bindEvents() {
         if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
     });
 
-    // Свайп картинок на карточке
+    // Свайп и перетаскивание картинок (работает на ПК и мобилках)
     let startX = 0;
     let currentCard = null;
-    
-    $('productsGrid')?.addEventListener('touchstart', e => {
+    let isDragging = false;
+
+    const onStart = (e) => {
         const mediaBox = e.target.closest('.product-media');
         if (!mediaBox) return;
-        startX = e.touches[0].clientX;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        startX = clientX;
         currentCard = mediaBox.closest('.product-card');
-        // Останавливаем таймер для этой карточки, пока пользователь взаимодействует
         mediaBox.dataset.userInteracting = 'true';
-    }, { passive: true });
+        isDragging = true;
+    };
 
-    $('productsGrid')?.addEventListener('touchend', e => {
-        if (!currentCard) return;
+    const onEnd = (e) => {
+        if (!isDragging || !currentCard) return;
+        isDragging = false;
         const mediaBox = currentCard.querySelector('.product-media');
-        const endX = e.changedTouches[0].clientX;
-        const diff = startX - endX;
-        
+        const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+        const diff = startX - clientX;
+
         if (Math.abs(diff) > 50) {
             const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
             const sorted = sortMedia(p?.media);
             if (sorted.length < 2) return;
-            
+
             let idx = Number(mediaBox.dataset.mediaIndex || 0);
             idx = diff > 0 ? (idx + 1) % sorted.length : (idx - 1 + sorted.length) % sorted.length;
             mediaBox.dataset.mediaIndex = idx;
-            
-            // Плавная смена картинки
+
             const container = mediaBox.querySelector('.media-container');
             if (container) {
+                // Анимация сдвига в бок
+                container.style.transform = diff > 0 ? 'translateX(-100%)' : 'translateX(100%)';
                 container.style.opacity = '0';
                 setTimeout(() => {
                     const m = sorted[idx];
                     container.innerHTML = m.type === 'video'
                         ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
                         : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
+                    container.style.transform = diff > 0 ? 'translateX(100%)' : 'translateX(-100%)';
+                    // Форсируем рефлоу для срабатывания анимации
+                    void container.offsetWidth;
+                    container.style.transform = 'translateX(0)';
                     container.style.opacity = '1';
                 }, 300);
             }
         }
-        
-        // Возвращаем таймер через 2 секунды после окончания взаимодействия
+
         setTimeout(() => {
             if (mediaBox) mediaBox.dataset.userInteracting = 'false';
         }, 2000);
-        
+
         currentCard = null;
-    });
+    };
+
+    // Для мобилок (touch)
+    $('productsGrid')?.addEventListener('touchstart', onStart, { passive: true });
+    $('productsGrid')?.addEventListener('touchend', onEnd);
+    // Для ПК (mouse)
+    $('productsGrid')?.addEventListener('mousedown', onStart);
+    $('productsGrid')?.addEventListener('mouseup', onEnd);
 
     $('closeQuickView')?.addEventListener('click', () => { $('quickViewModal').classList.remove('open'); showCookieBanner(); });
     $('quickViewModal')?.addEventListener('click', e => {
@@ -721,7 +733,6 @@ function bindEvents() {
     // Глобальный таймер для карусели (каждые 3 секунды)
     setInterval(() => {
         document.querySelectorAll('.product-media').forEach(box => {
-            // Если пользователь трогает карточку (наведение мыши или свайп), не меняем картинку
             if (box.dataset.userInteracting === 'true') return;
 
             const card = box.closest('.product-card');
@@ -733,15 +744,18 @@ function bindEvents() {
             idx = (idx + 1) % sorted.length;
             box.dataset.mediaIndex = idx;
             
-            // Плавная смена картинки без перерисовки innerHTML
             const container = box.querySelector('.media-container');
             if (container) {
+                container.style.transform = 'translateX(-100%)';
                 container.style.opacity = '0';
                 setTimeout(() => {
                     const m = sorted[idx];
                     container.innerHTML = m.type === 'video'
                         ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
                         : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
+                    container.style.transform = 'translateX(100%)';
+                    void container.offsetWidth;
+                    container.style.transform = 'translateX(0)';
                     container.style.opacity = '1';
                 }, 300);
             }
