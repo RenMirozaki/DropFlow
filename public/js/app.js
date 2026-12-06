@@ -81,9 +81,15 @@ function filteredProducts() {
 function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
     const m = arr[0];
-    return m.type === 'video'
-        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
-        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
+    
+    // Оборачиваем медиа в контейнер с классом для анимации
+    return `
+        <div class="media-container">
+            ${m.type === 'video'
+                ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
+                : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
+        </div>
+    `;
 }
 
 function renderProducts() {
@@ -101,18 +107,20 @@ function renderProducts() {
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
                 <h3 class="product-name">${esc(p.name)}</h3>
-                <div class="product-price">
-                    ${p.old_price && p.old_price > p.price 
-                        ? `<span class="new-price">${price(p.price)}</span> <s class="old-price">${price(p.old_price)}</s>` 
-                        : price(p.price)}
-                </div>
-                <div class="product-actions">
-                    <button class="btn-accent btn-add-cart" data-action="add" title="В корзину">
-                        <img src="images/cart.png" alt="В корзину">
-                    </button>
-                    <button class="btn-icon-square" data-action="quickview" title="Быстрый просмотр">
-                        <img src="images/eye.png" alt="Просмотр">
-                    </button>
+                <div class="product-bottom">
+                    <div class="product-price">
+                        ${p.old_price && p.old_price > p.price 
+                            ? `<span class="new-price">${price(p.price)}</span> <s class="old-price">${price(p.old_price)}</s>` 
+                            : price(p.price)}
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn-accent btn-add-cart" data-action="add" title="В корзину">
+                            <img src="images/cart.png" alt="В корзину">
+                        </button>
+                        <button class="btn-icon-square" data-action="quickview" title="Быстрый просмотр">
+                            <img src="images/eye.png" alt="Просмотр">
+                        </button>
+                    </div>
                 </div>
             </div>
         </article>`;
@@ -584,28 +592,50 @@ function bindEvents() {
     // Свайп картинок на карточке
     let startX = 0;
     let currentCard = null;
+    
     $('productsGrid')?.addEventListener('touchstart', e => {
         const mediaBox = e.target.closest('.product-media');
         if (!mediaBox) return;
         startX = e.touches[0].clientX;
         currentCard = mediaBox.closest('.product-card');
+        // Останавливаем таймер для этой карточки, пока пользователь взаимодействует
+        mediaBox.dataset.userInteracting = 'true';
     }, { passive: true });
+
     $('productsGrid')?.addEventListener('touchend', e => {
         if (!currentCard) return;
+        const mediaBox = currentCard.querySelector('.product-media');
         const endX = e.changedTouches[0].clientX;
         const diff = startX - endX;
+        
         if (Math.abs(diff) > 50) {
-            const mediaBox = currentCard.querySelector('.product-media');
             const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
             const sorted = sortMedia(p?.media);
             if (sorted.length < 2) return;
+            
             let idx = Number(mediaBox.dataset.mediaIndex || 0);
             idx = diff > 0 ? (idx + 1) % sorted.length : (idx - 1 + sorted.length) % sorted.length;
             mediaBox.dataset.mediaIndex = idx;
-            mediaBox.innerHTML = renderMediaHtml([sorted[idx]], p);
-            mediaBox.classList.add('fade-in');
-            setTimeout(() => mediaBox.classList.remove('fade-in'), 300);
+            
+            // Плавная смена картинки
+            const container = mediaBox.querySelector('.media-container');
+            if (container) {
+                container.style.opacity = '0';
+                setTimeout(() => {
+                    const m = sorted[idx];
+                    container.innerHTML = m.type === 'video'
+                        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
+                        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
+                    container.style.opacity = '1';
+                }, 300);
+            }
         }
+        
+        // Возвращаем таймер через 2 секунды после окончания взаимодействия
+        setTimeout(() => {
+            if (mediaBox) mediaBox.dataset.userInteracting = 'false';
+        }, 2000);
+        
         currentCard = null;
     });
 
@@ -688,18 +718,33 @@ function bindEvents() {
     $('reviewSubmit')?.addEventListener('click', submitReview);
     initReviewStars();
 
+    // Глобальный таймер для карусели (каждые 3 секунды)
     setInterval(() => {
         document.querySelectorAll('.product-media').forEach(box => {
+            // Если пользователь трогает карточку (наведение мыши или свайп), не меняем картинку
+            if (box.dataset.userInteracting === 'true') return;
+
             const card = box.closest('.product-card');
             const p = state.products.find(x => x.id === Number(card.dataset.id));
             const sorted = sortMedia(p?.media);
             if (!sorted.length || sorted.length < 2) return;
+            
             let idx = Number(box.dataset.mediaIndex || 0);
             idx = (idx + 1) % sorted.length;
             box.dataset.mediaIndex = idx;
-            box.innerHTML = renderMediaHtml([sorted[idx]], p);
-            box.classList.add('fade-in');
-            setTimeout(() => box.classList.remove('fade-in'), 300);
+            
+            // Плавная смена картинки без перерисовки innerHTML
+            const container = box.querySelector('.media-container');
+            if (container) {
+                container.style.opacity = '0';
+                setTimeout(() => {
+                    const m = sorted[idx];
+                    container.innerHTML = m.type === 'video'
+                        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
+                        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
+                    container.style.opacity = '1';
+                }, 300);
+            }
         });
     }, 3000);
 
