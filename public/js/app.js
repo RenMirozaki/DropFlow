@@ -81,7 +81,6 @@ function filteredProducts() {
 function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
     
-    // Создаем "ленту" из всех медиа
     const slides = arr.map(m => `
         <div class="media-slide">
             ${m.type === 'video'
@@ -109,7 +108,7 @@ function renderProducts() {
 
     grid.innerHTML = slice.map(p => {
         return `
-        <article class="product-card" data-id="${p.id}">
+        <article class="product-card" data-id="${p.id}" data-animated="false">
             <div class="product-media" data-media-index="0">${renderMediaHtml(p.media, p)}</div>
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
@@ -137,6 +136,47 @@ function renderProducts() {
     const noRes = $('noResults');
     if (noRes) noRes.hidden = list.length > 0;
     updateBadges();
+
+    initCarouselAnimation();
+}
+
+function initCarouselAnimation() {
+    const cards = document.querySelectorAll('.product-card[data-animated="false"]');
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const card = entry.target;
+                const p = state.products.find(x => x.id === Number(card.dataset.id));
+                const sorted = sortMedia(p?.media);
+                
+                if (sorted.length > 1) {
+                    const track = card.querySelector('.media-track');
+                    if (track) {
+                        let currentIdx = 0;
+                        const total = sorted.length;
+                        
+                        const interval = setInterval(() => {
+                            currentIdx++;
+                            if (currentIdx >= total) {
+                                clearInterval(interval);
+                                track.style.transition = 'none';
+                                track.style.transform = `translateX(0%)`;
+                                setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
+                            } else {
+                                track.style.transform = `translateX(-${currentIdx * 100}%)`;
+                            }
+                        }, 500);
+                    }
+                }
+                
+                card.dataset.animated = 'true';
+                observer.unobserve(card);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    cards.forEach(card => observer.observe(card));
 }
 
 function renderPagination() {
@@ -327,8 +367,20 @@ function initPickupMap() {
                 controls: ['zoomControl', 'fullscreenControl']
             });
 
+            // Настройка кластера (кружки с цифрами)
             const clusterer = new ymaps.Clusterer({
-                preset: 'islands#invertedVioletClusterIcons',
+                clusterIcons: [{
+                    href: 'images/cluster.png',
+                    size: [40, 40],
+                    offset: [-20, -20]
+                }],
+                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass(
+                    '<div style="' +
+                        'color: #000; font-weight: bold; font-size: 13px;' +
+                        'display: flex; align-items: center; justify-content: center;' +
+                        'width: 40px; height: 40px;' +
+                    '">$[properties.geoObjects.length]</div>'
+                ),
                 groupByCoordinates: false,
                 clusterDisableClickZoom: true,
                 clusterHideIconOnBalloonOpen: false,
@@ -343,10 +395,17 @@ function initPickupMap() {
                 if (point.lat < 40 || point.lat > 82 || point.lng < 19 || point.lng > 190) return;
 
                 hasPoints = true;
+
+                // Настройка одиночной метки
                 const placemark = new ymaps.Placemark([point.lat, point.lng], {
                     balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
                     hintContent: `${esc(point.city)}, ${esc(point.address)}`
-                }, { preset: 'islands#blueIcon' });
+                }, {
+                    iconLayout: 'default#image',
+                    iconImageHref: 'images/marker.png',
+                    iconImageSize: [32, 32],
+                    iconImageOffset: [-16, -32]
+                });
 
                 placemark.events.add('click', () => { selectPickup(point.id); });
                 geoObjects.push(placemark);
@@ -610,7 +669,6 @@ function bindEvents() {
         mediaBox.dataset.userInteracting = 'true';
         isDragging = true;
         
-        // Отключаем анимацию на время перетаскивания, чтобы лента двигалась за пальцем
         const track = mediaBox.querySelector('.media-track');
         if (track) track.style.transition = 'none';
     };
@@ -638,7 +696,6 @@ function bindEvents() {
                 track.style.transform = `translateX(-${idx * 100}%)`;
             }
         } else {
-            // Если свайпа не было, возвращаем на место
             const idx = Number(mediaBox.dataset.mediaIndex || 0);
             if (track) track.style.transform = `translateX(-${idx * 100}%)`;
         }
@@ -650,10 +707,8 @@ function bindEvents() {
         currentCard = null;
     };
 
-    // Для мобилок (touch)
     $('productsGrid')?.addEventListener('touchstart', onStart, { passive: true });
     $('productsGrid')?.addEventListener('touchend', onEnd);
-    // Для ПК (mouse)
     $('productsGrid')?.addEventListener('mousedown', onStart);
     $('productsGrid')?.addEventListener('mouseup', onEnd);
 
@@ -735,27 +790,6 @@ function bindEvents() {
 
     $('reviewSubmit')?.addEventListener('click', submitReview);
     initReviewStars();
-
-    // Глобальный таймер для карусели (каждые 3 секунды)
-    setInterval(() => {
-        document.querySelectorAll('.product-media').forEach(box => {
-            if (box.dataset.userInteracting === 'true') return;
-
-            const card = box.closest('.product-card');
-            const p = state.products.find(x => x.id === Number(card.dataset.id));
-            const sorted = sortMedia(p?.media);
-            if (!sorted.length || sorted.length < 2) return;
-            
-            let idx = Number(box.dataset.mediaIndex || 0);
-            idx = (idx + 1) % sorted.length;
-            box.dataset.mediaIndex = idx;
-            
-            const track = box.querySelector('.media-track');
-            if (track) {
-                track.style.transform = `translateX(-${idx * 100}%)`;
-            }
-        });
-    }, 3000);
 
     const cookieCheck = $('cookieAgreeCheck'), cookieBtn = $('cookieAccept');
     if (cookieCheck && cookieBtn) {

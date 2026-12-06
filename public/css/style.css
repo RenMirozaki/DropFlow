@@ -565,3 +565,27 @@ button { font-family: inherit; cursor: pointer; }
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+/* Карусель (лента) */
+.media-container {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+.media-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.3s ease-in-out;
+}
+.media-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+}
+.media-slide img, .media-slide video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
