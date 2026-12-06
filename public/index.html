@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
     
-    <!-- Яндекс Карты API (ключ) -->
-    <script src="https://api-maps.yandex.ru/2.1/?apikey=d4ff7a48-1bd1-4139-976e-9c8ed522893d&lang=ru_RU" type="text/javascript"></script>
+    <!-- Яндекс Карты API с модулем кластеризации -->
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=d4ff7a48-1bd1-4139-976e-9c8ed522893d&lang=ru_RU&modules=clusterer" type="text/javascript"></script>
 </head>
 <body>
 
@@ -126,9 +126,14 @@
         </div>
 
         <!-- Карта -->
-        <div id="pickupMapWrap" style="height: 300px; border-radius: 8px; overflow: hidden; margin-bottom: 8px;">
-            <div id="pickupMap" style="width:100%; height:100%;"></div>
-        </div>
+       <div id="pickupMapWrap" style="height: 300px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; position: relative;">
+    <!-- Спиннер загрузки -->
+    <div id="mapLoader" style="position: absolute; inset: 0; background: var(--bg-2); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+        <div class="spinner"></div>
+        <div style="color: var(--text-2); font-size: 13px;">Загружаем карту...</div>
+    </div>
+    <div id="pickupMap" style="width:100%; height:100%;"></div>
+</div>
         
         <!-- Список точек -->
         <div id="pickupPointsList" style="max-height: 150px; overflow-y: auto;"></div>

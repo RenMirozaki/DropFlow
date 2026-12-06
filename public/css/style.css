@@ -508,3 +508,50 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Кнопка "В корзину" с иконкой */
 .btn-add-cart img { width: 18px; height: 18px; object-fit: contain; }
+/* Спиннер загрузки карты */
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+/* Красивая анимация появления картинки */
+.product-media img, .product-media video {
+    animation: fadeIn 0.5s ease-in-out;
+}
+.fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+}
+@keyframes fadeIn {
+    from { opacity: 0.3; transform: scale(1.02); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* Новая кнопка корзины (Изумруд) */
+.btn-add-cart {
+    background: #1B4D3E; /* Глубокий изумруд */
+}
+.btn-add-cart:hover {
+    background: #2E6B57;
+}
+
+/* Спиннер загрузки карты */
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

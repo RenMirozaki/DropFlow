@@ -291,31 +291,64 @@ function initPickupMap() {
         console.error('Яндекс Карты API не загружен.');
         return;
     }
-    ymaps.ready(() => {
-        const map = new ymaps.Map('pickupMap', {
-            center: [55.75, 37.61],
-            zoom: 5,
-            controls: ['zoomControl', 'fullscreenControl']
-        });
-        map.geoObjects.removeAll();
-        let hasPoints = false;
-        
-        state.pickupPoints.forEach(point => {
-            if (!point.lat || !point.lng) return;
-            hasPoints = true;
-            const placemark = new ymaps.Placemark([point.lat, point.lng], {
-                balloonContent: `<b>${point.city}</b><br>${point.address}<br><span style="color:gray">${point.name || 'ПВЗ'}</span>`,
-                hintContent: `${point.city}, ${point.address}`
-            }, { preset: 'islands#blueIcon' });
 
-            placemark.events.add('click', () => { selectPickup(point.id); });
-            map.geoObjects.add(placemark);
-        });
+    const loader = $('mapLoader');
+    if (loader) loader.style.display = 'flex';
 
-        if (hasPoints && state.pickupPoints[0].lat) {
-            map.setCenter([state.pickupPoints[0].lat, state.pickupPoints[0].lng], 10);
+    const createMap = () => {
+        if (typeof ymaps.Clusterer === 'undefined') {
+            setTimeout(createMap, 100);
+            return;
         }
-    });
+
+        ymaps.ready(() => {
+            const map = new ymaps.Map('pickupMap', {
+                center: [55.75, 37.61],
+                zoom: 5,
+                controls: ['zoomControl', 'fullscreenControl']
+            });
+
+            const clusterer = new ymaps.Clusterer({
+                preset: 'islands#invertedVioletClusterIcons',
+                groupByCoordinates: false,
+                clusterDisableClickZoom: true,
+                clusterHideIconOnBalloonOpen: false,
+                geoObjectHideIconOnBalloonOpen: false
+            });
+
+            let hasPoints = false;
+            const geoObjects = [];
+
+            state.pickupPoints.forEach(point => {
+                if (!point.lat || !point.lng) return;
+                if (point.lat < 40 || point.lat > 82 || point.lng < 19 || point.lng > 190) return;
+
+                hasPoints = true;
+                const placemark = new ymaps.Placemark([point.lat, point.lng], {
+                    balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
+                    hintContent: `${esc(point.city)}, ${esc(point.address)}`
+                }, { preset: 'islands#blueIcon' });
+
+                placemark.events.add('click', () => { selectPickup(point.id); });
+                geoObjects.push(placemark);
+            });
+
+            if (geoObjects.length > 0) {
+                clusterer.add(geoObjects);
+                map.geoObjects.add(clusterer);
+            }
+
+            if (hasPoints && state.pickupPoints[0].lat) {
+                map.setCenter([state.pickupPoints[0].lat, state.pickupPoints[0].lng], 10);
+            }
+
+            setTimeout(() => {
+                if (loader) loader.style.display = 'none';
+            }, 500);
+        });
+    };
+
+    createMap();
 }
 
 function renderPickupListForMap(filterText = '') {
@@ -334,7 +367,7 @@ function renderPickupListForMap(filterText = '') {
         return; 
     }
     
-    box.innerHTML = filtered.map(p => `
+    box.innerHTML = filtered.slice(0, 100).map(p => `
         <div class="order-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; margin-bottom:4px;" data-pickup-id="${p.id}">
             <div><b style="color:#fff; font-size:13px;">${esc(p.city)}, ${esc(p.address)}</b><div style="font-size:11px; color:var(--text-3);">${esc(p.name || 'ПВЗ')}</div></div>
             <span style="color:var(--accent); font-size:12px;">Выбрать</span>
@@ -544,6 +577,34 @@ function bindEvents() {
         if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
     });
 
+    // Свайп картинок на карточке
+    let startX = 0;
+    let currentCard = null;
+    $('productsGrid')?.addEventListener('touchstart', e => {
+        const mediaBox = e.target.closest('.product-media');
+        if (!mediaBox) return;
+        startX = e.touches[0].clientX;
+        currentCard = mediaBox.closest('.product-card');
+    }, { passive: true });
+    $('productsGrid')?.addEventListener('touchend', e => {
+        if (!currentCard) return;
+        const endX = e.changedTouches[0].clientX;
+        const diff = startX - endX;
+        if (Math.abs(diff) > 50) {
+            const mediaBox = currentCard.querySelector('.product-media');
+            const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
+            const sorted = sortMedia(p?.media);
+            if (sorted.length < 2) return;
+            let idx = Number(mediaBox.dataset.mediaIndex || 0);
+            idx = diff > 0 ? (idx + 1) % sorted.length : (idx - 1 + sorted.length) % sorted.length;
+            mediaBox.dataset.mediaIndex = idx;
+            mediaBox.innerHTML = renderMediaHtml([sorted[idx]], p);
+            mediaBox.classList.add('fade-in');
+            setTimeout(() => mediaBox.classList.remove('fade-in'), 300);
+        }
+        currentCard = null;
+    });
+
     $('closeQuickView')?.addEventListener('click', () => { $('quickViewModal').classList.remove('open'); showCookieBanner(); });
     $('quickViewModal')?.addEventListener('click', e => {
         if (e.target === $('quickViewModal')) { $('quickViewModal').classList.remove('open'); showCookieBanner(); }
@@ -633,8 +694,10 @@ function bindEvents() {
             idx = (idx + 1) % sorted.length;
             box.dataset.mediaIndex = idx;
             box.innerHTML = renderMediaHtml([sorted[idx]], p);
+            box.classList.add('fade-in');
+            setTimeout(() => box.classList.remove('fade-in'), 300);
         });
-    }, 5000);
+    }, 3000);
 
     const cookieCheck = $('cookieAgreeCheck'), cookieBtn = $('cookieAccept');
     if (cookieCheck && cookieBtn) {
