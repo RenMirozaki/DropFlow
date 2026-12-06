@@ -557,12 +557,12 @@ button { font-family: inherit; cursor: pointer; }
 }
 /* Стили для скидки на карточке */
 .new-price {
-    color: var #4caf7d;
+    color: #4caf7d;
     font-weight: 700;
 }
 
 .old-price {
-    color: var(--danger); 
+    color: #d6423f; 
     font-size: 12px;
     font-weight: 400;
     text-decoration: line-through;
