@@ -81,18 +81,26 @@ function filteredProducts() {
 function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
     
+    // Создаем слайды
     const slides = arr.map(m => `
         <div class="media-slide">
             ${m.type === 'video'
                 ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
                 : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
         </div>
-    `).join('');
+    `);
+
+    // Клонируем первую и последнюю для зацикливания
+    const firstClone = slides[0];
+    const lastClone = slides[slides.length - 1];
+    
+    // Собираем ленту: [последняя, ...все..., первая]
+    const allSlides = [lastClone, ...slides, firstClone].join('');
 
     return `
         <div class="media-container">
-            <div class="media-track">
-                ${slides}
+            <div class="media-track" style="transform: translateX(-100%);">
+                ${allSlides}
             </div>
         </div>
     `;
@@ -150,19 +158,24 @@ function initCarouselAnimation() {
                 const p = state.products.find(x => x.id === Number(card.dataset.id));
                 const sorted = sortMedia(p?.media);
                 
-                if (sorted.length > 1) {
+                               if (sorted.length > 1) {
                     const track = card.querySelector('.media-track');
                     if (track) {
-                        let currentIdx = 0;
+                        let currentIdx = 1; // Начинаем с реальной первой
                         const total = sorted.length;
                         
                         const interval = setInterval(() => {
                             currentIdx++;
-                            if (currentIdx >= total) {
-                                clearInterval(interval);
-                                track.style.transition = 'none';
-                                track.style.transform = `translateX(0%)`;
-                                setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
+                            if (currentIdx > total) {
+                                // Дошли до клона первой. Едем к нему.
+                                track.style.transform = `translateX(-${currentIdx * 100}%)`;
+                                // После анимации мгновенно возвращаемся на реальную первую
+                                setTimeout(() => {
+                                    clearInterval(interval);
+                                    track.style.transition = 'none';
+                                    track.style.transform = `translateX(-100%)`;
+                                    setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
+                                }, 300);
                             } else {
                                 track.style.transform = `translateX(-${currentIdx * 100}%)`;
                             }
@@ -392,8 +405,12 @@ function initPickupMap() {
 
             state.pickupPoints.forEach(point => {
                 if (!point.lat || !point.lng) return;
-                if (point.lat < 40 || point.lat > 82 || point.lng < 19 || point.lng > 190) return;
-
+// Оставляем только Россию (включая Калининград)
+const isRussia = (
+    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) || // Материковая часть
+    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)    // Калининград
+);
+if (!isRussia) return;
                 hasPoints = true;
 
                 // Настройка одиночной метки
@@ -673,7 +690,7 @@ function bindEvents() {
         if (track) track.style.transition = 'none';
     };
 
-    const onEnd = (e) => {
+        const onEnd = (e) => {
         if (!isDragging || !currentCard) return;
         isDragging = false;
         const mediaBox = currentCard.querySelector('.product-media');
@@ -688,15 +705,46 @@ function bindEvents() {
             const sorted = sortMedia(p?.media);
             if (sorted.length < 2) return;
 
-            let idx = Number(mediaBox.dataset.mediaIndex || 0);
-            idx = diff > 0 ? (idx + 1) % sorted.length : (idx - 1 + sorted.length) % sorted.length;
-            mediaBox.dataset.mediaIndex = idx;
+            // Текущий виртуальный индекс (с учетом клонов, реальная первая картинка = индекс 1)
+            let idx = Number(mediaBox.dataset.mediaIndex || 1); 
             
-            if (track) {
-                track.style.transform = `translateX(-${idx * 100}%)`;
+            if (diff > 0) {
+                // Свайп влево (следующая)
+                idx++;
+                if (idx > sorted.length) {
+                    // Дошли до клона первой. Едем к нему.
+                    track.style.transform = `translateX(-${idx * 100}%)`;
+                    // После анимации мгновенно возвращаемся на реальную первую
+                    setTimeout(() => {
+                        track.style.transition = 'none';
+                        track.style.transform = `translateX(-100%)`;
+                        mediaBox.dataset.mediaIndex = 1;
+                        setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
+                    }, 300);
+                    return;
+                }
+            } else {
+                // Свайп вправо (предыдущая)
+                idx--;
+                if (idx < 0) {
+                    // Дошли до клона последней. Едем к нему.
+                    track.style.transform = `translateX(-${idx * 100}%)`;
+                    // После анимации мгновенно возвращаемся на реальную последнюю
+                    setTimeout(() => {
+                        track.style.transition = 'none';
+                        track.style.transform = `translateX(-${sorted.length * 100}%)`;
+                        mediaBox.dataset.mediaIndex = sorted.length;
+                        setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
+                    }, 300);
+                    return;
+                }
             }
+            
+            mediaBox.dataset.mediaIndex = idx;
+            track.style.transform = `translateX(-${idx * 100}%)`;
         } else {
-            const idx = Number(mediaBox.dataset.mediaIndex || 0);
+            // Если свайпа не было, возвращаем на место
+            const idx = Number(mediaBox.dataset.mediaIndex || 1);
             if (track) track.style.transform = `translateX(-${idx * 100}%)`;
         }
 

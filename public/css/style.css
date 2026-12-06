@@ -469,7 +469,10 @@ button { font-family: inherit; cursor: pointer; }
 .quick-view-body {
     display: flex;
     gap: 12px;
+    max-height: 80vh; /* Ограничиваем высоту */
 }
+
+.quick-view-info
 .qv-media {
     flex: 0 0 45%;
 }
