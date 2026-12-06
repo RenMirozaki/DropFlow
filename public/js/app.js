@@ -78,14 +78,23 @@ function filteredProducts() {
     return state.products.filter(p => (state.category === 'all' || p.category === state.category) && (!q || (p.name||'').toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q)));
 }
 
-function renderMediaHtml(media, p, sideClass = '') {
+function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
-    const m = arr[0];
-    return `
-        <div class="media-container ${sideClass}">
+    
+    // Создаем "ленту" из всех медиа
+    const slides = arr.map(m => `
+        <div class="media-slide">
             ${m.type === 'video'
                 ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
                 : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
+        </div>
+    `).join('');
+
+    return `
+        <div class="media-container">
+            <div class="media-track">
+                ${slides}
+            </div>
         </div>
     `;
 }
@@ -600,6 +609,10 @@ function bindEvents() {
         currentCard = mediaBox.closest('.product-card');
         mediaBox.dataset.userInteracting = 'true';
         isDragging = true;
+        
+        // Отключаем анимацию на время перетаскивания, чтобы лента двигалась за пальцем
+        const track = mediaBox.querySelector('.media-track');
+        if (track) track.style.transition = 'none';
     };
 
     const onEnd = (e) => {
@@ -609,6 +622,9 @@ function bindEvents() {
         const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
         const diff = startX - clientX;
 
+        const track = mediaBox.querySelector('.media-track');
+        if (track) track.style.transition = 'transform 0.3s ease-in-out';
+
         if (Math.abs(diff) > 50) {
             const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
             const sorted = sortMedia(p?.media);
@@ -617,24 +633,14 @@ function bindEvents() {
             let idx = Number(mediaBox.dataset.mediaIndex || 0);
             idx = diff > 0 ? (idx + 1) % sorted.length : (idx - 1 + sorted.length) % sorted.length;
             mediaBox.dataset.mediaIndex = idx;
-
-            const container = mediaBox.querySelector('.media-container');
-            if (container) {
-                // Анимация сдвига в бок
-                container.style.transform = diff > 0 ? 'translateX(-100%)' : 'translateX(100%)';
-                container.style.opacity = '0';
-                setTimeout(() => {
-                    const m = sorted[idx];
-                    container.innerHTML = m.type === 'video'
-                        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
-                        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
-                    container.style.transform = diff > 0 ? 'translateX(100%)' : 'translateX(-100%)';
-                    // Форсируем рефлоу для срабатывания анимации
-                    void container.offsetWidth;
-                    container.style.transform = 'translateX(0)';
-                    container.style.opacity = '1';
-                }, 300);
+            
+            if (track) {
+                track.style.transform = `translateX(-${idx * 100}%)`;
             }
+        } else {
+            // Если свайпа не было, возвращаем на место
+            const idx = Number(mediaBox.dataset.mediaIndex || 0);
+            if (track) track.style.transform = `translateX(-${idx * 100}%)`;
         }
 
         setTimeout(() => {
@@ -744,20 +750,9 @@ function bindEvents() {
             idx = (idx + 1) % sorted.length;
             box.dataset.mediaIndex = idx;
             
-            const container = box.querySelector('.media-container');
-            if (container) {
-                container.style.transform = 'translateX(-100%)';
-                container.style.opacity = '0';
-                setTimeout(() => {
-                    const m = sorted[idx];
-                    container.innerHTML = m.type === 'video'
-                        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
-                        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`;
-                    container.style.transform = 'translateX(100%)';
-                    void container.offsetWidth;
-                    container.style.transform = 'translateX(0)';
-                    container.style.opacity = '1';
-                }, 300);
+            const track = box.querySelector('.media-track');
+            if (track) {
+                track.style.transform = `translateX(-${idx * 100}%)`;
             }
         });
     }, 3000);
