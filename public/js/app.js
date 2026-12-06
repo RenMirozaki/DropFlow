@@ -101,7 +101,11 @@ function renderProducts() {
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
                 <h3 class="product-name">${esc(p.name)}</h3>
-                <div class="product-price">${price(p.price)}</div>
+                <div class="product-price">
+                    ${p.old_price && p.old_price > p.price 
+                        ? `<span class="new-price">${price(p.price)}</span> <s class="old-price">${price(p.old_price)}</s>` 
+                        : price(p.price)}
+                </div>
                 <div class="product-actions">
                     <button class="btn-accent btn-add-cart" data-action="add" title="В корзину">
                         <img src="images/cart.png" alt="В корзину">

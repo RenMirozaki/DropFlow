@@ -555,3 +555,16 @@ button { font-family: inherit; cursor: pointer; }
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+/* Стили для скидки на карточке */
+.new-price {
+    color: var #4caf7d;
+    font-weight: 700;
+}
+
+.old-price {
+    color: var(--danger); 
+    font-size: 12px;
+    font-weight: 400;
+    text-decoration: line-through;
+    margin-left: 4px;
+}
