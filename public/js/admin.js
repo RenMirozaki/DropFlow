@@ -166,7 +166,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div style="display:flex; gap:4px; align-items:center;">
                         <input type="file" id="varMedia-${i}" accept="image/*,video/*" multiple hidden>
-                        <button type="button" class="btn-ghost" onclick="document.getElementById('varMedia-${i}').click()" style="padding:4px 8px; font-size:11px;">📁 Медиа</button>
+                        <button type="button" class="btn-ghost" onclick="document.getElementById('varMedia-${i}').click()" style="padding:4px; height:28px; width:28px;">
+    <img src="images/galerey.png" alt="Галерея" style="width:16px; height:16px; object-fit:contain;">
+</button>
                         <div id="varMediaPreview-${i}" style="display:flex; gap:2px; flex-wrap:wrap;"></div>
                     </div>
                 </div>
@@ -242,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="font-size:10px; color:var(--accent);">${DFUtil.escapeHtml(p.category)}</div>
                     <div style="font-size:12px; font-weight:600; color:#fff; margin-bottom:2px;">${DFUtil.escapeHtml(p.name)}</div>
                     <div style="font-size:11px; color:var(--accent); margin-bottom:4px;">${DFUtil.formatPrice(p.price)}</div>
+                    <div style="font-size:10px; color:var(--text-3); margin-bottom:4px;">👁️ ${p.views || 0} просмотров</div>
                     <div style="display:flex; gap:2px; align-items:center;">
                         <button class="btn-icon-admin" data-preview-product="${p.id}" title="Просмотр" style="width:26px; height:26px;"><img src="images/eye.png" style="width:12px;"></button>
                         <button class="btn-icon-admin" data-link-product="${p.id}" title="Ссылка" style="width:26px; height:26px;"><img src="images/link.png" style="width:12px;"></button>
@@ -255,7 +258,11 @@ document.addEventListener('DOMContentLoaded', () => {
             container.querySelectorAll('[data-hide-toggle]').forEach(t => t.addEventListener('change', async (e) => {
                 const id = Number(e.target.dataset.hideToggle);
                 const p = products.find(x => x.id === id);
-                if (p) { p.hidden = e.target.checked; await api('/api/products', { method: 'POST', body: JSON.stringify({ ...p, id: p.id }) }); }
+                if (p) { 
+                    p.hidden = e.target.checked; 
+                    // Отправляем ПОЛНЫЙ объект, чтобы не затереть другие поля
+                    await api('/api/products', { method: 'POST', body: JSON.stringify({ ...p, id: p.id, oldPrice: p.old_price }) }); 
+                }
             }));
 
             container.querySelectorAll('[data-preview-product]').forEach(btn => btn.addEventListener('click', () => {
@@ -318,10 +325,9 @@ document.addEventListener('DOMContentLoaded', () => {
             productModal.classList.add('open');
         });
 
-               productForm?.addEventListener('submit', async e => {
+        productForm?.addEventListener('submit', async e => {
             e.preventDefault();
             
-            // Собираем данные из формы
             const fd = new FormData(productForm);
             const cleanVariants = currentVariants.filter(v => v.name.trim() !== '');
 
@@ -338,13 +344,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 hidden: false
             };
             
-            // Если есть картинка, ставим её основной
             if (currentMedia.length > 0) {
                 const firstImg = currentMedia.find(m => m.type === 'image');
                 if (firstImg) data.image = firstImg.url;
             }
 
-            // Берем текущее состояние товара (скрыт/ссылка), если редактируем
             const existing = products.find(p => p.id === data.id);
             if (existing) { 
                 data.hidden = existing.hidden; 
@@ -352,7 +356,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             try {
-                // Отправляем на сервер
                 const res = await api('/api/products', { method: 'POST', body: JSON.stringify(data) });
                 
                 if (res.success) {
@@ -566,7 +569,7 @@ document.addEventListener('DOMContentLoaded', () => {
             loadPickup();
         });
 
-                document.getElementById('pickupBulkBtn')?.addEventListener('click', async () => {
+        document.getElementById('pickupBulkBtn')?.addEventListener('click', async () => {
             const text = document.getElementById('pickupBulkText').value.trim();
             if (!text) return;
             
@@ -576,7 +579,6 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.disabled = true;
 
             try {
-                // Отправляем все точки ОДНИМ запросом на /api/pickup/bulk
                 const res = await api('/api/pickup/bulk', { 
                     method: 'POST', 
                     body: JSON.stringify({ text: text }) 
@@ -720,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!selectedProductForLink) return;
             
             if (selectedProductForLink.link !== url) {
-                await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: url }) });
+                await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: url, oldPrice: selectedProductForLink.old_price }) });
                 await loadData();
             }
             
@@ -731,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
         deleteLinkBtn?.addEventListener('click', async () => {
             if (!selectedProductForLink) return;
             linkInput.value = '';
-            await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: '' }) });
+            await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: '', oldPrice: selectedProductForLink.old_price }) });
             await loadData();
             linkModal.classList.remove('open');
         });

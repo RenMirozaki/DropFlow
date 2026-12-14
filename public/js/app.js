@@ -10,7 +10,8 @@ const state = {
     search: '', category: 'all',
     pickupPoints: [], promo: null,
     selectedPickup: null, selectedCartIds: [],
-    reviewRating: 5
+    reviewRating: 5,
+    isProfilePickup: false
 };
 
 function toast(text, type = '') {
@@ -81,7 +82,6 @@ function filteredProducts() {
 function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
     
-    // Создаем слайды
     const slides = arr.map(m => `
         <div class="media-slide">
             ${m.type === 'video'
@@ -90,11 +90,8 @@ function renderMediaHtml(media, p) {
         </div>
     `);
 
-    // Клонируем первую и последнюю для зацикливания
     const firstClone = slides[0];
     const lastClone = slides[slides.length - 1];
-    
-    // Собираем ленту: [последняя, ...все..., первая]
     const allSlides = [lastClone, ...slides, firstClone].join('');
 
     return `
@@ -115,12 +112,18 @@ function renderProducts() {
     const slice = list.slice((state.page - 1) * state.perPage, state.page * state.perPage);
 
     grid.innerHTML = slice.map(p => {
+        
+       const avgRating = p.avg_rating || 5.0;
+const reviewsCount = p.reviews_count || 0;
         return `
-        <article class="product-card" data-id="${p.id}" data-animated="false">
-            <div class="product-media" data-media-index="0">${renderMediaHtml(p.media, p)}</div>
+        <article class="product-card" data-id="${p.id}">
+            <div class="product-media" data-action="quickview" style="cursor:pointer;">${renderMediaHtml(p.media, p)}</div>
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
                 <h3 class="product-name">${esc(p.name)}</h3>
+                
+                <div style="font-size:10px; color:var(--success); margin:2px 0;">🚚 СДЭК от 2 дней</div>
+                
                 <div class="product-bottom">
                     <div class="product-price">
                         ${p.old_price && p.old_price > p.price 
@@ -128,12 +131,16 @@ function renderProducts() {
                             : price(p.price)}
                     </div>
                     <div class="product-actions">
-                        <button class="btn-accent btn-add-cart" data-action="add" title="В корзину">
+                        <button class="btn-add-cart" data-action="add" title="В корзину">
                             <img src="images/cart.png" alt="В корзину">
                         </button>
-                        <button class="btn-icon-square" data-action="quickview" title="Быстрый просмотр">
-                            <img src="images/eye.png" alt="Просмотр">
+                        <button class="btn-comment" data-action="reviews" title="Отзывы">
+                            <img src="images/coment.png" alt="Отзывы">
                         </button>
+                        <div class="product-rating" title="Рейтинг" style="cursor:pointer;" onclick="openReviewModal(${p.id})">
+    ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
+    <span style="font-size:10px; color:var(--text-3); margin-left:2px;">(${reviewsCount})</span>
+</div>
                     </div>
                 </div>
             </div>
@@ -144,52 +151,6 @@ function renderProducts() {
     const noRes = $('noResults');
     if (noRes) noRes.hidden = list.length > 0;
     updateBadges();
-
-    initCarouselAnimation();
-}
-
-function initCarouselAnimation() {
-    const cards = document.querySelectorAll('.product-card[data-animated="false"]');
-    
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const card = entry.target;
-                const p = state.products.find(x => x.id === Number(card.dataset.id));
-                const sorted = sortMedia(p?.media);
-                
-                               if (sorted.length > 1) {
-                    const track = card.querySelector('.media-track');
-                    if (track) {
-                        let currentIdx = 1; // Начинаем с реальной первой
-                        const total = sorted.length;
-                        
-                        const interval = setInterval(() => {
-                            currentIdx++;
-                            if (currentIdx > total) {
-                                // Дошли до клона первой. Едем к нему.
-                                track.style.transform = `translateX(-${currentIdx * 100}%)`;
-                                // После анимации мгновенно возвращаемся на реальную первую
-                                setTimeout(() => {
-                                    clearInterval(interval);
-                                    track.style.transition = 'none';
-                                    track.style.transform = `translateX(-100%)`;
-                                    setTimeout(() => track.style.transition = 'transform 0.3s ease-in-out', 50);
-                                }, 300);
-                            } else {
-                                track.style.transform = `translateX(-${currentIdx * 100}%)`;
-                            }
-                        }, 500);
-                    }
-                }
-                
-                card.dataset.animated = 'true';
-                observer.unobserve(card);
-            }
-        });
-    }, { threshold: 0.5 });
-
-    cards.forEach(card => observer.observe(card));
 }
 
 function renderPagination() {
@@ -214,12 +175,19 @@ function renderBanner() {
     box.innerHTML = img ? `<div class="catalog-banner"><img src="${esc(img)}" alt="Акция"></div>` : '';
 }
 
+// ИСПРАВЛЕННЫЙ РАСЧЕТ ПРОМОКОДОВ (процент и фикс)
 function cartTotals() {
     const cart = Store.getCart();
     const selectedItems = cart.filter(i => state.selectedCartIds.includes(i.id));
     const items = selectedItems.reduce((s, i) => s + i.quantity, 0);
     const total = selectedItems.reduce((s, i) => s + i.quantity * i.price, 0);
-    const discount = state.promo ? Math.round(total * state.promo.value / 100) : 0;
+    
+    let discount = 0;
+    if (state.promo) {
+        discount = state.promo.type === 'percent' 
+            ? Math.round(total * state.promo.value / 100) 
+            : Math.min(state.promo.value, total);
+    }
     return { items, total, discount, payable: Math.max(0, total - discount) };
 }
 
@@ -286,38 +254,154 @@ function openQuickView(id) {
     const p = state.products.find(x => x.id === id);
     if (!p) return;
     hideCookieBanner();
+
+    // Отправляем просмотр на сервер
+    fetch('/api/products/' + id + '/view', { method: 'POST' }).catch(() => {});
+
     const variants = (p.variants && p.variants.length) ? p.variants : [p];
     const current = variants[0];
+    const avgRating = p.avg_rating || 5.0;
+const reviewsCount = p.reviews_count || 0;
+    // Похожие товары
+    // Блок рекомендаций (загружается асинхронно)
+const similarHtml = `
+    <div id="similarBlock" style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px; display:none;">
+        <h4 style="font-size:12px; color:var(--text-3); margin-bottom:4px;">С этим часто покупают</h4>
+        <div id="similarList" style="display:flex; flex-direction:column; gap:4px;"></div>
+    </div>
+`;
+
     $('quickViewBody').innerHTML = `
         <div class="quick-view-body">
-            <div class="qv-media">${renderMediaHtml(current.media || p.media, p)}</div>
+            <div class="qv-media" id="qvMedia">
+                <div class="media-container">
+                    <div class="media-track" style="transform: translateX(-100%);">
+                        ${(() => {
+                            const arr = (current.media || p.media) || [{ type: 'image', url: p.image || 'images/placeholder.png' }];
+                            const slides = arr.map(m => `
+                                <div class="media-slide">
+                                    ${m.type === 'video'
+                                        ? `<video src="${esc(m.url)}" muted autoplay loop playsinline class="product-img"></video>`
+                                        : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
+                                </div>
+                            `);
+                            const firstClone = slides[0];
+                            const lastClone = slides[slides.length - 1];
+                            return [lastClone, ...slides, firstClone].join('');
+                        })()}
+                    </div>
+                </div>
+            </div>
             <div class="quick-view-info">
                 <span class="product-category">${esc(current.category || p.category || '')}</span>
                 <h2 style="color:#fff;">${esc(current.name || p.name)}</h2>
                 <div class="product-price" style="font-size:24px;">${price(current.price || p.price)}</div>
-                <div class="qv-thumbs" style="display:flex; gap:4px; margin:8px 0; flex-wrap:wrap;">
-                    ${variants.map((v, i) => `
-                        <button class="qv-thumb" data-var-index="${i}" style="width:48px;height:48px;border-radius:6px;overflow:hidden;border:1px solid var(--border);padding:0;background:none;cursor:pointer;">
-                            ${(v.media && v.media[0])
-                                ? (v.media[0].type === 'video'
-                                    ? `<video src="${esc(v.media[0].url)}" muted style="width:100%;height:100%;object-fit:cover;"></video>`
-                                    : `<img src="${esc(v.media[0].url)}" style="width:100%;height:100%;object-fit:cover;">`)
-                                : `<img src="${esc(v.image || p.image)}" style="width:100%;height:100%;object-fit:cover;">`}
-                        </button>
-                    `).join('')}
-                </div>
+                
+                <div class="qv-rating" style="margin:8px 0; color:var(--accent); cursor:pointer;" onclick="openReviewModal(${p.id})" title="Посмотреть отзывы">
+    ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
+    <span style="font-size:12px; color:var(--text-3);">(${reviewsCount} отзывов)</span>
+</div>
+                
                 <div class="qv-sizes" style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
                     ${(current.sizes || []).map(s => `<button class="btn-ghost qv-size" data-size="${esc(s)}" style="padding:4px 8px; font-size:12px;">${esc(s)}</button>`).join('')}
                 </div>
-                <p style="color:var(--text-2); font-size:14px;">${esc(current.description || p.description || '')}</p>
+                
+                <div class="qv-description" style="color:var(--text-2); font-size:14px; flex:1; overflow-y:auto; max-height: 120px; padding-right:4px;">
+                    ${esc(current.description || p.description || '')}
+                </div>
+                
                 <div style="display:flex; gap:6px; margin-top:8px;">
-                    <button class="btn-accent btn-add-cart" data-qv-add="${p.id}" title="В корзину">
+                    <button class="btn-accent btn-add-cart" data-qv-add="${p.id}" title="В корзину" style="flex:1;">
                         <img src="images/cart.png" alt="В корзину">
                     </button>
+                    <button class="btn-ghost" style="flex:1; font-size:12px;" onclick="window.open('https://t.me/mirozak', '_blank')">
+                        💬 Поддержка
+                    </button>
                 </div>
+                
+                ${similarHtml}
             </div>
         </div>`;
     $('quickViewModal').classList.add('open');
+// Загружаем рекомендации
+fetch(`/api/products/${p.id}/similar`)
+    .then(r => r.json())
+    .then(list => {
+        if (!list || !list.length) return;
+        const block = document.getElementById('similarBlock');
+        const container = document.getElementById('similarList');
+        if (!block || !container) return;
+        
+        container.innerHTML = list.map(s => `
+            <div style="display:flex; gap:8px; align-items:center; padding:4px; cursor:pointer; border-radius:6px; transition:background 0.2s;" 
+                 onmouseover="this.style.background='var(--bg-3)'" 
+                 onmouseout="this.style.background='none'"
+                 onclick="openQuickView(${s.id})">
+                <img src="${esc(s.image || 'images/placeholder.png')}" style="width:36px; height:36px; object-fit:cover; border-radius:4px;">
+                <div style="flex:1;">
+                    <div style="font-size:12px; color:#fff;">${esc(s.name)}</div>
+                    <div style="font-size:11px; color:var(--accent);">${price(s.price)}</div>
+                </div>
+            </div>
+        `).join('');
+        block.style.display = 'block';
+    })
+    .catch(() => {});
+    // Свайп для картинок в быстром просмотре
+    let qvStartX = 0;
+    let qvMediaIndex = 1;
+    const qvMedia = $('qvMedia');
+    const qvTrack = qvMedia.querySelector('.media-track');
+    const qvArr = (current.media || p.media) || [{ type: 'image', url: p.image || 'images/placeholder.png' }];
+    const qvTotal = qvArr.length;
+
+    const onQvStart = (e) => {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        qvStartX = clientX;
+        if (qvTrack) qvTrack.style.transition = 'none';
+    };
+
+    const onQvEnd = (e) => {
+        const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+        const diff = qvStartX - clientX;
+        if (qvTrack) qvTrack.style.transition = 'transform 0.3s ease-in-out';
+        
+        if (Math.abs(diff) > 20) {
+            if (diff > 0) {
+                qvMediaIndex++;
+                if (qvMediaIndex > qvTotal) {
+                    qvTrack.style.transform = `translateX(-${qvMediaIndex * 100}%)`;
+                    setTimeout(() => {
+                        qvTrack.style.transition = 'none';
+                        qvTrack.style.transform = `translateX(-100%)`;
+                        qvMediaIndex = 1;
+                        setTimeout(() => qvTrack.style.transition = 'transform 0.3s ease-in-out', 50);
+                    }, 300);
+                    return;
+                }
+            } else {
+                qvMediaIndex--;
+                if (qvMediaIndex < 0) {
+                    qvTrack.style.transform = `translateX(-${qvMediaIndex * 100}%)`;
+                    setTimeout(() => {
+                        qvTrack.style.transition = 'none';
+                        qvTrack.style.transform = `translateX(-${qvTotal * 100}%)`;
+                        qvMediaIndex = qvTotal;
+                        setTimeout(() => qvTrack.style.transition = 'transform 0.3s ease-in-out', 50);
+                    }, 300);
+                    return;
+                }
+            }
+            qvTrack.style.transform = `translateX(-${qvMediaIndex * 100}%)`;
+        } else {
+            qvTrack.style.transform = `translateX(-${qvMediaIndex * 100}%)`;
+        }
+    };
+
+    qvMedia.addEventListener('touchstart', onQvStart, { passive: true });
+    qvMedia.addEventListener('touchend', onQvEnd);
+    qvMedia.addEventListener('mousedown', onQvStart);
+    qvMedia.addEventListener('mouseup', onQvEnd);
 }
 
 function renderPage(key) {
@@ -328,18 +412,39 @@ function renderPage(key) {
         const s = state.settings;
         page = `<p><b>Компания:</b> ${esc(s.legalName || '')}</p><p><b>ИНН:</b> ${esc(s.inn || '')}</p><p><b>Email:</b> ${esc(s.email || '')}</p><p><b>Телефон:</b> ${esc(s.phone || '')}</p><p><b>Адрес:</b> ${esc(s.address || '')}</p>`;
     }
+      if (key === 'faq') {
+        page = (pages.faq || '') + '<br><br>' + (pages.delivery || '');
+    }
     const titles = { about: 'О нас', delivery: 'Доставка и оплата', faq: 'Часто спрашивают', offer: 'Публичная оферта', privacy: 'Политика конфиденциальности', 'personal-data': 'Обработка персональных данных', contacts: 'Контакты' };
     $('pageBody').innerHTML = `<h2 class="modal-title" style="margin-bottom:12px;">${titles[key] || key}</h2><div style="color:var(--text-2); font-size:14px; line-height:1.7;">${page}</div>`;
     $('pageModal').classList.add('open');
+
+    $('pageBody').querySelectorAll('.faq-q').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const item = btn.closest('.faq-item');
+            if (item) item.classList.toggle('open');
+        });
+    });
 }
 
 function openCheckout() {
     if (!Auth.isLoggedIn()) { toast('Войдите в аккаунт', 'error'); toggleCart(false); window.location.href = 'login.html'; return; }
     hideCookieBanner();
-    state.selectedPickup = null;
-    $('checkoutPickupId').value = '';
-    $('checkoutPickupTitle').textContent = 'Пункт выдачи не выбран';
-    $('checkoutPickupAddress').textContent = 'Нажмите на карту';
+    
+    const saved = localStorage.getItem('saved_pickup');
+    if (saved) {
+        const p = JSON.parse(saved);
+        state.selectedPickup = p;
+        $('checkoutPickupId').value = p.id;
+        $('checkoutPickupTitle').textContent = `${p.city}, ${p.name || 'ПВЗ'}`;
+        $('checkoutPickupAddress').textContent = p.address;
+    } else {
+        state.selectedPickup = null;
+        $('checkoutPickupId').value = '';
+        $('checkoutPickupTitle').textContent = 'Пункт выдачи не выбран';
+        $('checkoutPickupAddress').textContent = 'Нажмите на карту';
+    }
+    
     $('checkoutTotal').textContent = price(cartTotals().payable);
     $('checkoutModal').classList.add('open');
     toggleCart(false);
@@ -380,7 +485,6 @@ function initPickupMap() {
                 controls: ['zoomControl', 'fullscreenControl']
             });
 
-            // Настройка кластера (кружки с цифрами)
             const clusterer = new ymaps.Clusterer({
                 clusterIcons: [{
                     href: 'images/cluster.png',
@@ -402,18 +506,21 @@ function initPickupMap() {
 
             let hasPoints = false;
             const geoObjects = [];
+            
+            const userCity = localStorage.getItem('user_city');
+            const filteredPoints = userCity 
+                ? state.pickupPoints.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()))
+                : state.pickupPoints;
 
-            state.pickupPoints.forEach(point => {
+            filteredPoints.forEach(point => {
                 if (!point.lat || !point.lng) return;
-// Оставляем только Россию (включая Калининград)
-const isRussia = (
-    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) || // Материковая часть
-    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)    // Калининград
-);
-if (!isRussia) return;
-                hasPoints = true;
+                const isRussia = (
+                    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) ||
+                    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)
+                );
+                if (!isRussia) return;
 
-                // Настройка одиночной метки
+                hasPoints = true;
                 const placemark = new ymaps.Placemark([point.lat, point.lng], {
                     balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
                     hintContent: `${esc(point.city)}, ${esc(point.address)}`
@@ -433,8 +540,8 @@ if (!isRussia) return;
                 map.geoObjects.add(clusterer);
             }
 
-            if (hasPoints && state.pickupPoints[0].lat) {
-                map.setCenter([state.pickupPoints[0].lat, state.pickupPoints[0].lng], 10);
+            if (hasPoints && filteredPoints[0]?.lat) {
+                map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
             }
 
             setTimeout(() => {
@@ -451,11 +558,17 @@ function renderPickupListForMap(filterText = '') {
     if (!box) return;
     
     const query = filterText.toLowerCase().trim();
-    const filtered = state.pickupPoints.filter(p => {
-        if (!query) return true;
-        return (p.city || '').toLowerCase().includes(query) || 
-               (p.address || '').toLowerCase().includes(query);
-    });
+    const userCity = localStorage.getItem('user_city');
+    
+    let filtered = state.pickupPoints;
+    if (query) {
+        filtered = filtered.filter(p => 
+            (p.city || '').toLowerCase().includes(query) || 
+            (p.address || '').toLowerCase().includes(query)
+        );
+    } else if (userCity) {
+        filtered = filtered.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()));
+    }
 
     if (!filtered.length) { 
         box.innerHTML = '<div class="cart-empty">Ничего не найдено</div>'; 
@@ -472,12 +585,21 @@ function renderPickupListForMap(filterText = '') {
 function selectPickup(id) {
     const p = state.pickupPoints.find(x => String(x.id) === String(id));
     if (!p) return;
-    state.selectedPickup = p;
-    $('checkoutPickupId').value = p.id;
-    $('checkoutPickupTitle').textContent = `${p.city}, ${p.name || 'ПВЗ'}`;
-    $('checkoutPickupAddress').textContent = p.address;
-    $('mapModal').classList.remove('open');
-    toast('Пункт выдачи выбран', 'success');
+    
+    if (state.isProfilePickup) {
+        localStorage.setItem('saved_pickup', JSON.stringify(p));
+        state.isProfilePickup = false;
+        $('mapModal').classList.remove('open');
+        loadProfileSettings();
+        toast('Ваш ПВЗ сохранён', 'success');
+    } else {
+        state.selectedPickup = p;
+        $('checkoutPickupId').value = p.id;
+        $('checkoutPickupTitle').textContent = `${p.city}, ${p.name || 'ПВЗ'}`;
+        $('checkoutPickupAddress').textContent = p.address;
+        $('mapModal').classList.remove('open');
+        toast('Пункт выдачи выбран', 'success');
+    }
 }
 
 async function submitOrder() {
@@ -516,9 +638,119 @@ async function submitOrder() {
 function switchProfileTab(tab) {
     document.querySelectorAll('#profileModal .tab').forEach(b => b.classList.toggle('active', b.dataset.profileTab === tab));
     $('profileOrders').style.display = tab === 'orders' ? 'block' : 'none';
-    $('profileReview').style.display = tab === 'review' ? 'block' : 'none';
+    $('profileSettings').style.display = tab === 'settings' ? 'block' : 'none';
     if (tab === 'orders') loadMyOrders();
-    if (tab === 'review') loadBoughtProductsForReview();
+    if (tab === 'settings') loadProfileSettings();
+}
+
+function loadProfileSettings() {
+    const box = $('savedPickupInfo');
+    const label = $('pickupLabel');
+    if (!box) return;
+    
+    const saved = localStorage.getItem('saved_pickup');
+    if (saved) {
+        const p = JSON.parse(saved);
+        if (label) label.textContent = 'Ваш ПВЗ:';
+        box.innerHTML = `
+            <div style="background:var(--bg-3); padding:8px; border-radius:8px; font-size:12px;">
+                <b style="color:#fff;">${esc(p.city)}, ${esc(p.name || 'ПВЗ')}</b><br>
+                <span style="color:var(--text-2);">${esc(p.address)}</span>
+            </div>
+        `;
+    } else {
+        if (label) label.textContent = 'Укажите ПВЗ CDEK';
+        box.innerHTML = '';
+    }
+    
+    $('changePickupBtn')?.addEventListener('click', () => {
+        state.isProfilePickup = true;
+        const container = $('profileMapContainer');
+        if (container.style.display === 'none') {
+            container.style.display = 'block';
+            initProfileMap();
+        } else {
+            container.style.display = 'none';
+        }
+    });
+}
+
+function initProfileMap() {
+    if (typeof ymaps === 'undefined') return;
+    const loader = $('profileMapLoader');
+    if (loader) loader.style.display = 'flex';
+
+    const createMap = () => {
+        if (typeof ymaps.Clusterer === 'undefined') {
+            setTimeout(createMap, 100);
+            return;
+        }
+
+        ymaps.ready(() => {
+            const map = new ymaps.Map('profilePickupMap', {
+                center: [55.75, 37.61],
+                zoom: 5,
+                controls: ['zoomControl']
+            });
+
+            const clusterer = new ymaps.Clusterer({
+                clusterIcons: [{ href: 'images/cluster.png', size: [40, 40], offset: [-20, -20] }],
+                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass(
+                    '<div style="color:#000;font-weight:bold;font-size:13px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;">$[properties.geoObjects.length]</div>'
+                ),
+                groupByCoordinates: false
+            });
+
+            let hasPoints = false;
+            const geoObjects = [];
+            
+            const userCity = localStorage.getItem('user_city');
+            const filteredPoints = userCity 
+                ? state.pickupPoints.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()))
+                : state.pickupPoints;
+
+            filteredPoints.forEach(point => {
+                if (!point.lat || !point.lng) return;
+                const isRussia = (
+                    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) ||
+                    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)
+                );
+                if (!isRussia) return;
+
+                hasPoints = true;
+                const placemark = new ymaps.Placemark([point.lat, point.lng], {
+                    balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
+                    hintContent: `${esc(point.city)}, ${esc(point.address)}`
+                }, {
+                    iconLayout: 'default#image',
+                    iconImageHref: 'images/marker.png',
+                    iconImageSize: [32, 32],
+                    iconImageOffset: [-16, -32]
+                });
+
+                placemark.events.add('click', () => { 
+                    state.isProfilePickup = true;
+                    selectPickup(point.id);
+                });
+                geoObjects.push(placemark);
+            });
+
+            if (geoObjects.length > 0) {
+                clusterer.add(geoObjects);
+                map.geoObjects.add(clusterer);
+            }
+
+            if (hasPoints && filteredPoints[0]?.lat) {
+                map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
+            }
+
+            setTimeout(() => {
+                if (loader) loader.style.display = 'none';
+            }, 500);
+        });
+    };
+
+    createMap();
 }
 
 async function loadMyOrders() {
@@ -531,81 +763,37 @@ async function loadMyOrders() {
         const labels = { paid: 'Оплачен', pending: 'Ожидает', canceled: 'Отменён' };
         const statusLabels = { active: 'Оформлен', shipped: 'В доставке', delivering: 'Доставляется', arrived: 'Приехал', done: 'Завершён', canceled: 'Отменён' };
         box.innerHTML = orders.map(o => `
-            <div class="order-card">
-                <h4>Заказ №${o.id} · ${price(o.total)}</h4>
-                <div style="color:var(--text-3); font-size:12px;">${new Date(o.createdAt || o.created_at).toLocaleDateString('ru-RU')}</div>
-                <div class="order-status ${o.payment_status}">${labels[o.payment_status] || o.payment_status} · ${statusLabels[o.status] || o.status}</div>
-                <a href="payment.html?orderId=${o.id}" style="color:var(--accent); font-size:12px;">Страница оплаты →</a>
+            <div class="order-card" style="margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleOrderDetails(${o.id})">
+                    <div>
+                        <h4>Заказ №${o.id} · ${price(o.total)}</h4>
+                        <div style="color:var(--text-3); font-size:12px;">${new Date(o.createdAt || o.created_at).toLocaleDateString('ru-RU')}</div>
+                        <div class="order-status ${o.payment_status}">${labels[o.payment_status] || o.payment_status} · ${statusLabels[o.status] || o.status}</div>
+                    </div>
+                    <span style="font-size:18px;">▼</span>
+                </div>
+                <div id="orderDetails-${o.id}" style="display:none; margin-top:8px;">
+                    ${(o.items || []).map(item => `
+                        <div style="display:flex; gap:8px; align-items:center; padding:6px; border-bottom:1px solid var(--border);">
+                            <img src="${item.image || 'images/placeholder.png'}" style="width:40px; height:40px; border-radius:4px; object-fit:cover;">
+                            <div style="flex:1;">
+                                <div style="font-size:12px; color:#fff;">${esc(item.name)}</div>
+                                <div style="color:var(--accent); font-size:12px;">${price(item.price)}</div>
+                            </div>
+                            ${o.status === 'arrived' || o.status === 'done' 
+                                ? `<button class="btn-accent" onclick="openWriteReviewModal(${item.id})">Оставить отзыв</button>` 
+                                : ''}
+                        </div>
+                    `).join('')}
+                </div>
             </div>`).join('');
     } catch (e) { box.innerHTML = '<p style="color:var(--danger);">Ошибка загрузки</p>'; }
 }
 
-async function loadBoughtProductsForReview() {
-    const box = $('reviewProductsList');
-    if (!box) return;
-    box.innerHTML = 'Загрузка...';
-    try {
-        const res = await fetch('/api/orders/my', { headers: Store.authHeaders() });
-        const orders = await res.json();
-        const boughtIds = new Set();
-        orders.forEach(o => (o.items || []).forEach(i => boughtIds.add(i.id)));
-        
-        const boughtProducts = state.products.filter(p => boughtIds.has(p.id));
-        
-        if (!boughtProducts.length) {
-            box.innerHTML = '<p style="color:var(--text-2); font-size:12px;">Вы еще ничего не купили.</p>';
-            return;
-        }
-
-        box.innerHTML = boughtProducts.map(p => `
-            <div class="product-card" style="display:flex; gap:8px; align-items:center; padding:6px; border:1px solid var(--border); border-radius:8px;">
-                <img src="${esc(p.image || 'images/placeholder.png')}" style="width:50px; height:50px; object-fit:cover; border-radius:6px;">
-                <div style="flex:1;">
-                    <div style="font-size:12px; color:#fff; font-weight:600;">${esc(p.name)}</div>
-                    <div style="font-size:11px; color:var(--accent);">${price(p.price)}</div>
-                </div>
-                <input type="radio" name="reviewProductId" value="${p.id}" style="accent-color:var(--accent); width:18px; height:18px; cursor:pointer;">
-            </div>
-        `).join('');
-    } catch (e) { box.innerHTML = 'Ошибка'; }
-}
-
-function initReviewStars() {
-    const starBox = $('reviewStars');
-    if (!starBox) return;
-    starBox.querySelectorAll('[data-star]').forEach(star => {
-        star.addEventListener('click', (e) => {
-            state.reviewRating = Number(e.target.dataset.star);
-            updateStarsUI();
-        });
-    });
-    function updateStarsUI() {
-        starBox.querySelectorAll('[data-star]').forEach(s => {
-            s.style.color = Number(s.dataset.star) <= state.reviewRating ? 'var(--accent)' : 'var(--text-3)';
-        });
-    }
-    updateStarsUI();
-}
-
-async function submitReview() {
-    const text = $('reviewText').value.trim();
-    const selectedRadio = document.querySelector('input[name="reviewProductId"]:checked');
-    if (!selectedRadio) { toast('Выберите товар', 'error'); return; }
-    if (text.length < 3) { toast('Слишком коротко', 'error'); return; }
-    
-    const res = await fetch('/api/comments', { 
-        method: 'POST', 
-        headers: Object.assign({ 'Content-Type': 'application/json' }, Store.authHeaders()), 
-        body: JSON.stringify({ 
-            productId: selectedRadio.value, 
-            text: text,
-            rating: state.reviewRating
-        }) 
-    });
-    const data = await res.json();
-    if (data.success) { toast('Спасибо! Отзыв на проверке', 'success'); $('reviewText').value = ''; }
-    else toast(data.error || 'Ошибка', 'error');
-}
+window.toggleOrderDetails = function(id) {
+    const el = document.getElementById('orderDetails-' + id);
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+};
 
 async function loadSettings() {
     try {
@@ -669,10 +857,13 @@ function bindEvents() {
                 Store.setCart(cart); updateBadges(); toast('Добавлено в корзину', 'success');
             }
         }
-        if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
+                if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
+        if (e.target.closest('[data-action="reviews"]')) {
+            openReviewModal(id); // <--- Открываем модалку отзывов
+        }
     });
 
-    // Свайп и перетаскивание картинок (работает на ПК и мобилках)
+    // Свайп картинок на карточке
     let startX = 0;
     let currentCard = null;
     let isDragging = false;
@@ -690,7 +881,7 @@ function bindEvents() {
         if (track) track.style.transition = 'none';
     };
 
-        const onEnd = (e) => {
+    const onEnd = (e) => {
         if (!isDragging || !currentCard) return;
         isDragging = false;
         const mediaBox = currentCard.querySelector('.product-media');
@@ -700,21 +891,17 @@ function bindEvents() {
         const track = mediaBox.querySelector('.media-track');
         if (track) track.style.transition = 'transform 0.3s ease-in-out';
 
-        if (Math.abs(diff) > 50) {
+        if (Math.abs(diff) > 20) {
             const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
             const sorted = sortMedia(p?.media);
             if (sorted.length < 2) return;
 
-            // Текущий виртуальный индекс (с учетом клонов, реальная первая картинка = индекс 1)
-            let idx = Number(mediaBox.dataset.mediaIndex || 1); 
+            let idx = Number(mediaBox.dataset.mediaIndex || 1);
             
             if (diff > 0) {
-                // Свайп влево (следующая)
                 idx++;
                 if (idx > sorted.length) {
-                    // Дошли до клона первой. Едем к нему.
                     track.style.transform = `translateX(-${idx * 100}%)`;
-                    // После анимации мгновенно возвращаемся на реальную первую
                     setTimeout(() => {
                         track.style.transition = 'none';
                         track.style.transform = `translateX(-100%)`;
@@ -724,12 +911,9 @@ function bindEvents() {
                     return;
                 }
             } else {
-                // Свайп вправо (предыдущая)
                 idx--;
                 if (idx < 0) {
-                    // Дошли до клона последней. Едем к нему.
                     track.style.transform = `translateX(-${idx * 100}%)`;
-                    // После анимации мгновенно возвращаемся на реальную последнюю
                     setTimeout(() => {
                         track.style.transition = 'none';
                         track.style.transform = `translateX(-${sorted.length * 100}%)`;
@@ -743,7 +927,6 @@ function bindEvents() {
             mediaBox.dataset.mediaIndex = idx;
             track.style.transform = `translateX(-${idx * 100}%)`;
         } else {
-            // Если свайпа не было, возвращаем на место
             const idx = Number(mediaBox.dataset.mediaIndex || 1);
             if (track) track.style.transform = `translateX(-${idx * 100}%)`;
         }
@@ -773,16 +956,6 @@ function bindEvents() {
                 else { cart.push({ id: p.id, name: p.name, price: p.price, image: p.image, quantity: 1 }); state.selectedCartIds.push(p.id); }
                 Store.setCart(cart); updateBadges(); toast('Добавлено в корзину', 'success');
             }
-        }
-        const thumb = e.target.closest('.qv-thumb');
-        if (thumb) {
-            const p = state.products.find(x => x.id === Number($('quickViewBody').querySelector('[data-qv-add]')?.dataset.qvAdd));
-            if (!p) return;
-            const variants = (p.variants && p.variants.length) ? p.variants : [p];
-            const idx = Number(thumb.dataset.varIndex);
-            const v = variants[idx] || p;
-            const newP = Object.assign({}, p, { name: v.name || p.name, price: v.price || p.price, description: v.description || p.description, media: v.media || p.media, sizes: v.sizes || [] });
-            openQuickView(newP.id);
         }
     });
 
@@ -816,6 +989,9 @@ function bindEvents() {
     });
     $('pickupSearchInput')?.addEventListener('input', (e) => {
         renderPickupListForMap(e.target.value);
+        if (state.pickupPoints.length) {
+            initPickupMap();
+        }
     });
 
     $('closeMapModal')?.addEventListener('click', () => $('mapModal').classList.remove('open'));
@@ -836,8 +1012,56 @@ function bindEvents() {
     $('confirmNo')?.addEventListener('click', () => $('confirmModal').classList.remove('open'));
     $('confirmModal')?.addEventListener('click', e => { if (e.target === $('confirmModal')) $('confirmModal').classList.remove('open'); });
 
-    $('reviewSubmit')?.addEventListener('click', submitReview);
-    initReviewStars();
+    // Модалка города
+    if (!localStorage.getItem('user_city')) {
+        setTimeout(() => $('cityModal')?.classList.add('open'), 1000);
+    }
+
+    let cityTimeout = null;
+    $('cityInput')?.addEventListener('input', (e) => {
+        clearTimeout(cityTimeout);
+        const query = e.target.value.trim();
+        const box = $('citySuggestions');
+        if (query.length < 2) { box.style.display = 'none'; return; }
+
+        cityTimeout = setTimeout(async () => {
+            try {
+                const url = `https://geocode-maps.yandex.ru/1.x/?apikey=d4ff7a48-1bd1-4139-976e-9c8ed522893d&geocode=${encodeURIComponent(query)}&format=json&limit=5&kind=locality`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const items = data.response.GeoObjectCollection.featureMember;
+                
+                if (!items.length) { box.style.display = 'none'; return; }
+                
+                box.innerHTML = items.map(item => {
+                    const geo = item.GeoObject;
+                    const name = geo.name;
+                    const full = geo.description ? `${name}, ${geo.description}` : name;
+                    return `<div class="city-suggestion" data-city="${esc(name)}" style="padding:8px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${esc(full)}</div>`;
+                }).join('');
+                box.style.display = 'block';
+                
+                box.querySelectorAll('.city-suggestion').forEach(el => {
+                    el.addEventListener('click', () => {
+                        $('cityInput').value = el.dataset.city;
+                        box.style.display = 'none';
+                    });
+                });
+            } catch (err) { box.style.display = 'none'; }
+        }, 300);
+    });
+
+    $('saveCityBtn')?.addEventListener('click', () => {
+        const city = $('cityInput').value.trim();
+        if (!city) return;
+        localStorage.setItem('user_city', city);
+        $('cityModal').classList.remove('open');
+        toast('Город сохранён: ' + city, 'success');
+        if (state.pickupPoints.length) {
+            initPickupMap();
+            renderPickupListForMap();
+        }
+    });
 
     const cookieCheck = $('cookieAgreeCheck'), cookieBtn = $('cookieAccept');
     if (cookieCheck && cookieBtn) {
@@ -845,6 +1069,176 @@ function bindEvents() {
         cookieBtn.addEventListener('click', () => { Store.setCookieOk(); hideCookieBanner(); });
     }
 }
+
+// === ФУНКЦИИ ДЛЯ ОТЗЫВОВ (ЧТЕНИЕ) ===
+async function openReviewModal(productId) {
+    const modal = document.getElementById('reviewModal');
+    const list = document.getElementById('reviewsList');
+    
+    modal.classList.add('open');
+    list.innerHTML = '<p style="color:var(--text-3); font-size:12px; text-align:center;">Загрузка...</p>';
+
+    try {
+        const res = await fetch(`/api/comments?productId=${productId}`);
+        const reviews = await res.json();
+        
+        if (!reviews.length) {
+            list.innerHTML = '<p style="color:var(--text-3); font-size:12px; text-align:center;">Отзывов пока нет.</p>';
+            return;
+        }
+
+        list.innerHTML = reviews.map(r => {
+            const imgs = (r.images || []).map(img => `<img src="${esc(img)}" style="width:50px; height:50px; object-fit:cover; border-radius:4px; margin-right:4px; margin-top:4px;">`).join('');
+            return `
+                <div style="border-bottom:1px solid var(--border); padding:8px 0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <b style="font-size:13px; color:#fff;">${esc(r.user_name || 'Аноним')}</b>
+                        <span style="color:var(--accent); font-size:12px;">${DFUtil.stars(r.rating)}</span>
+                    </div>
+                    <p style="font-size:13px; color:var(--text-2); margin:4px 0;">${esc(r.text)}</p>
+                    <div style="display:flex; flex-wrap:wrap;">${imgs}</div>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        list.innerHTML = '<p style="color:var(--danger); font-size:12px;">Ошибка загрузки отзывов</p>';
+    }
+}
+
+// Закрытие модалки отзывов
+document.addEventListener('click', (e) => {
+    if (e.target.id === 'closeReviewModal' || e.target.id === 'reviewModal') {
+        document.getElementById('reviewModal').classList.remove('open');
+    }
+});
+
+// === ФУНКЦИИ ДЛЯ ОТЗЫВОВ (НАПИСАНИЕ) ===
+let currentWriteProductId = null;
+
+function openWriteReviewModal(productId) {
+    currentWriteProductId = productId;
+    const modal = document.getElementById('reviewModal');
+    const list = document.getElementById('reviewsList');
+    
+    modal.classList.add('open');
+    
+    list.innerHTML = `
+        <div id="reviewFormContainer">
+            <h3 style="font-size:14px; margin-bottom:8px; color:#fff;">Оставить отзыв</h3>
+            <div class="form-row">
+                <label style="font-size:12px;">Оценка</label>
+                <div id="ratingStars" style="display:flex; gap:4px; font-size:24px; color:var(--text-3); cursor:pointer;">
+                    <span data-star="1">★</span>
+                    <span data-star="2">★</span>
+                    <span data-star="3">★</span>
+                    <span data-star="4">★</span>
+                    <span data-star="5">★</span>
+                </div>
+                <input type="hidden" id="reviewRating" value="5">
+            </div>
+            <div class="form-row">
+                <label style="font-size:12px;">Текст отзыва *</label>
+                <textarea id="reviewText" class="input" rows="3" placeholder="Расскажите о товаре..."></textarea>
+            </div>
+            <div class="form-row">
+                <label style="font-size:12px;">Фото (до 3 шт)</label>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="file" id="reviewImages" accept="image/*" multiple hidden>
+                    <button type="button" class="btn-ghost" onclick="document.getElementById('reviewImages').click()" style="width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center;">
+                        <img src="images/galerey.png" alt="Галерея" style="width:20px; height:20px; object-fit:contain;">
+                    </button>
+                    <span id="reviewFileName" style="font-size:12px; color:var(--text-3);">Файл не выбран</span>
+                </div>
+                <div id="reviewImagesPreview" style="display:flex; gap:4px; margin-top:4px; flex-wrap: wrap;"></div>
+            </div>
+            <button class="btn-accent full" id="submitReviewBtn" style="padding:8px;">Отправить отзыв</button>
+        </div>
+    `;
+    
+    updateRatingStars(5);
+    
+    document.querySelectorAll('#ratingStars span').forEach(star => {
+        star.addEventListener('click', () => {
+            const val = Number(star.dataset.star);
+            document.getElementById('reviewRating').value = val;
+            updateRatingStars(val);
+        });
+    });
+
+    document.getElementById('reviewImages')?.addEventListener('change', (e) => {
+        const preview = document.getElementById('reviewImagesPreview');
+        const nameEl = document.getElementById('reviewFileName');
+        preview.innerHTML = '';
+        const files = Array.from(e.target.files).slice(0, 3);
+        if (files.length > 0) {
+            if (nameEl) nameEl.textContent = files.map(f => f.name).join(', ');
+            files.forEach(file => {
+                const url = URL.createObjectURL(file);
+                const img = document.createElement('img');
+                img.src = url;
+                img.style.width = '40px';
+                img.style.height = '40px';
+                img.style.objectFit = 'cover';
+                img.style.borderRadius = '4px';
+                preview.appendChild(img);
+            });
+        } else {
+            if (nameEl) nameEl.textContent = 'Файл не выбран';
+        }
+    });
+
+    document.getElementById('submitReviewBtn')?.addEventListener('click', async () => {
+        const text = document.getElementById('reviewText').value.trim();
+        const rating = Number(document.getElementById('reviewRating').value);
+        const files = document.getElementById('reviewImages').files;
+        
+        if (text.length < 3) { toast('Напишите отзыв (минимум 3 символа)', 'error'); return; }
+        
+        const btn = document.getElementById('submitReviewBtn');
+        btn.disabled = true;
+        btn.textContent = 'Отправка...';
+
+        try {
+            const images = [];
+            for (const file of Array.from(files).slice(0, 3)) {
+                const fd = new FormData();
+                fd.append('file', file);
+                const upRes = await fetch('/api/upload', { method: 'POST', headers: Store.authHeaders(), body: fd });
+                const upData = await upRes.json();
+                if (upData.success) images.push(upData.url);
+            }
+
+            const res = await fetch('/api/comments', {
+                method: 'POST',
+                headers: Object.assign({ 'Content-Type': 'application/json' }, Store.authHeaders()),
+                body: JSON.stringify({ productId: currentWriteProductId, text, rating, images })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                toast('Отзыв отправлен на модерацию', 'success');
+                document.getElementById('reviewModal').classList.remove('open');
+            } else {
+                toast(data.error || 'Ошибка отправки', 'error');
+            }
+        } catch (e) {
+            toast('Ошибка сети', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Отправить отзыв';
+        }
+    });
+}
+
+function updateRatingStars(rating) {
+    document.querySelectorAll('#ratingStars span').forEach(star => {
+        star.style.color = Number(star.dataset.star) <= rating ? 'var(--accent)' : 'var(--text-3)';
+    });
+}
+
+window.openReviewForProduct = function(productId) {
+    openWriteReviewModal(productId);
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
     window.cookieBannerEl = document.getElementById('cookieBanner');
@@ -866,3 +1260,27 @@ function sortMedia(media) {
         return 0;
     });
 }
+// === АККОРДЕОН "ДОСТАВКА И ОПЛАТА" ===
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('deliveryToggle');
+    const content = document.getElementById('deliveryContent');
+    const arrow = document.getElementById('deliveryArrow');
+
+    if (toggleBtn && content && arrow) {
+        toggleBtn.addEventListener('click', () => {
+            const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+            
+            if (isOpen) {
+                // Закрываем
+                content.style.maxHeight = '0px';
+                content.style.opacity = '0';
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                // Открываем
+                content.style.maxHeight = content.scrollHeight + 'px';
+                content.style.opacity = '1';
+                arrow.style.transform = 'rotate(180deg)';
+            }
+        });
+    }
+});

@@ -98,14 +98,16 @@ const storage = multer.diskStorage({
         cb(null, Date.now() + '-' + crypto.randomBytes(4).toString('hex') + ext);
     }
 });
+
+// Разрешены изображения и видео
 const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: 15 * 1024 * 1024 }, // Увеличили до 15МБ для видео
     fileFilter: (req, file, cb) => {
-        const okType = /^image\/(jpe?g|png|webp)$/i.test(file.mimetype || '');
-        const okExt = /\.(jpe?g|png|webp)$/i.test(file.originalname || '');
+        const okType = /^(image\/(jpe?g|png|webp)|video\/(mp4|webm|quicktime))$/i.test(file.mimetype || '');
+        const okExt = /\.(jpe?g|png|webp|mp4|webm|mov)$/i.test(file.originalname || '');
         if (okType && okExt) return cb(null, true);
-        cb(new Error('Разрешены только изображения JPEG, PNG или WebP'));
+        cb(new Error('Разрешены изображения и видео (MP4, WebM)'));
     }
 });
 
@@ -182,13 +184,31 @@ app.post('/api/profile', requireUser, async (req, res) => {
 // ================= ТОВАРЫ =================
 app.get('/api/products', async (req, res) => {
     try {
-        const result = await db.query('SELECT * FROM products ORDER BY id DESC');
+        // Получаем товары вместе со средним рейтингом и количеством одобренных отзывов
+        const query = `
+            SELECT 
+                p.*,
+                COALESCE(ROUND(AVG(c.rating)::numeric, 1), 5.0) AS avg_rating,
+                COUNT(c.id) AS reviews_count
+            FROM products p
+            LEFT JOIN comments c ON c.product_id = p.id AND c.approved = true
+            GROUP BY p.id
+            ORDER BY p.id DESC
+        `;
+        const result = await db.query(query);
+        
         const rows = result.rows.map(r => ({
             ...r,
-            variants: typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants || [])
+            variants: typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants || []),
+            // Приводим типы, чтобы фронтенд не запутался
+            avg_rating: Number(r.avg_rating) || 5,
+            reviews_count: Number(r.reviews_count) || 0
         }));
         res.json(rows);
-    } catch (err) { res.status(500).json({ error: err.message }); }
+    } catch (err) { 
+        console.error('Ошибка загрузки товаров:', err);
+        res.status(500).json({ error: err.message }); 
+    }
 });
 
 app.post('/api/products', requireAdmin, async (req, res) => {
@@ -214,6 +234,78 @@ app.post('/api/products', requireAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Счетчик просмотров
+app.post('/api/products/:id/view', async (req, res) => {
+    try {
+        await db.query('UPDATE products SET views = views + 1 WHERE id = $1', [req.params.id]);
+        res.json({ success: true });
+    } catch (err) { res.status(500).json({ success: false }); }
+});
+// Похожие товары (на основе совместных покупок)
+app.get('/api/products/:id/similar', async (req, res) => {
+    try {
+        const productId = req.params.id;
+
+        // 1. Находим все заказы, в которых есть этот товар
+        const ordersRes = await db.query(
+            `SELECT items FROM orders WHERE items @> $1::jsonb`,
+            [JSON.stringify([{ id: Number(productId) }])]
+        );
+
+        // 2. Собираем ID других товаров из этих заказов
+        const counts = {};
+        ordersRes.rows.forEach(row => {
+            let items = [];
+            try { items = typeof row.items === 'string' ? JSON.parse(row.items) : row.items; } catch(e) {}
+            items.forEach(item => {
+                const id = Number(item.id);
+                if (id && id !== Number(productId)) {
+                    counts[id] = (counts[id] || 0) + 1;
+                }
+            });
+        });
+
+        // 3. Сортируем по частоте и берем топ-4
+        const similarIds = Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([id]) => Number(id));
+
+        if (!similarIds.length) {
+            // Если совместных покупок нет — возвращаем товары из той же категории
+            const pRes = await db.query('SELECT category FROM products WHERE id = $1', [productId]);
+            const cat = pRes.rows[0]?.category;
+            if (!cat) return res.json([]);
+            const fallback = await db.query(
+                `SELECT * FROM products WHERE category = $1 AND id <> $2 AND hidden = false LIMIT 4`,
+                [cat, productId]
+            );
+            return res.json(fallback.rows.map(r => ({
+                ...r,
+                variants: typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants || [])
+            })));
+        }
+
+        // 4. Достаем полные данные найденных товаров
+        const result = await db.query(
+            `SELECT * FROM products WHERE id = ANY($1::int[]) AND hidden = false`,
+            [similarIds]
+        );
+
+        // Сохраняем порядок (по частоте покупок)
+        const map = {};
+        result.rows.forEach(r => map[r.id] = r);
+        const ordered = similarIds.map(id => map[id]).filter(Boolean);
+
+        res.json(ordered.map(r => ({
+            ...r,
+            variants: typeof r.variants === 'string' ? JSON.parse(r.variants) : (r.variants || [])
+        })));
+    } catch (err) {
+        console.error('Ошибка рекомендаций:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
 app.delete('/api/products/:id', requireAdmin, async (req, res) => {
     try {
         await db.query('DELETE FROM products WHERE id = $1', [req.params.id]);
@@ -380,12 +472,18 @@ app.get('/api/orders/my', requireUser, async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Ошибка сервера' }); }
 });
 
+// Смена статуса с авто-уведомлением
 app.post('/api/order/status', requireAdmin, async (req, res) => {
     try {
         const { id, status } = req.body;
         const allowed = ['active', 'shipped', 'delivering', 'arrived', 'done', 'canceled'];
         if (!allowed.includes(status)) return res.status(400).json({ success: false, error: 'Неверный статус' });
+        
         await db.query('UPDATE orders SET status = $1 WHERE id = $2', [status, id]);
+        
+        if (status === 'shipped') await tgNotify(`📦 Заказ №${id} передан в доставку.`);
+        if (status === 'done') await tgNotify(`✅ Заказ №${id} завершён.`);
+
         res.status(200).json({ success: true });
     } catch (err) { res.status(500).json({ success: false }); }
 });
@@ -482,11 +580,20 @@ app.post('/api/yookassa/webhook', express.json({ type: '*/*' }), async (req, res
     }
 });
 
+// Проверка статуса с защитой (только владелец)
 app.get('/api/payment-status/:orderId', async (req, res) => {
     try {
-        const r = await db.query('SELECT id, total, status, payment_status FROM orders WHERE id = $1', [req.params.orderId]);
-        if (!r.rows[0]) return res.status(404).json({ success: false });
-        res.json({ success: true, order: r.rows[0] });
+        const orderId = req.params.orderId;
+        const user = await getUser(req);
+        
+        const r = await db.query('SELECT id, total, status, payment_status, user_login FROM orders WHERE id = $1', [orderId]);
+        const order = r.rows[0];
+        if (!order) return res.status(404).json({ success: false });
+
+        if (order.user_login && (!user || user.login !== order.user_login)) {
+            return res.status(403).json({ success: false, error: 'Нет доступа' });
+        }
+        res.json({ success: true, order });
     } catch (err) { res.status(500).json({ success: false }); }
 });
 
@@ -538,12 +645,13 @@ app.get('/api/comments', async (req, res) => {
     try {
         const productId = req.query.productId;
         let rows;
-        if (productId) rows = (await db.query('SELECT id, product_id, user_name, text, rating, created_at FROM comments WHERE approved = true AND product_id = $1 ORDER BY id DESC', [productId])).rows;
-        else rows = (await db.query('SELECT id, product_id, user_name, text, rating, created_at FROM comments WHERE approved = true ORDER BY id DESC LIMIT 100')).rows;
+        if (productId) rows = (await db.query('SELECT id, product_id, user_name, text, rating, images, created_at FROM comments WHERE approved = true AND product_id = $1 ORDER BY id DESC', [productId])).rows;
+        else rows = (await db.query('SELECT id, product_id, user_name, text, rating, images, created_at FROM comments WHERE approved = true ORDER BY id DESC LIMIT 100')).rows;
         res.json(rows);
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Отзывы с фото
 app.post('/api/comments', requireUser, [
     body('text').trim().isLength({ min: 3, max: 1000 }),
     body('rating').optional().isInt({ min: 1, max: 5 })
@@ -551,14 +659,11 @@ app.post('/api/comments', requireUser, [
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, error: errors.array()[0].msg });
     try {
-        const { productId, text, rating } = req.body;
-        await db.query('INSERT INTO comments (product_id, user_login, user_name, text, rating, approved) VALUES ($1,$2,$3,$4,$5,false)',
-            [productId, req.user.login, req.user.name, text, rating || 5]);
+        const { productId, text, rating, images } = req.body;
+        await db.query('INSERT INTO comments (product_id, user_login, user_name, text, rating, images, approved) VALUES ($1,$2,$3,$4,$5,$6,false)',
+            [productId, req.user.login, req.user.name, text, rating || 5, JSON.stringify(images || [])]);
         res.json({ success: true, message: 'Комментарий отправлен на модерацию' });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ success: false, error: 'Ошибка сервера' });
-    }
+    } catch (err) { res.status(500).json({ success: false, error: 'Ошибка сервера' }); }
 });
 
 app.get('/api/comments/pending', requireAdmin, async (req, res) => {
@@ -588,7 +693,7 @@ app.get('/api/users', requireAdmin, async (req, res) => {
 // ================= ОБРАБОТЧИК ОШИБОК =================
 app.use((err, req, res, next) => {
     console.error('Ошибка запроса:', err.message);
-    if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ success: false, error: 'Файл больше 5 МБ' });
+    if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ success: false, error: 'Файл больше 15 МБ' });
     if (res.headersSent) return next(err);
     res.status(500).json({ success: false, error: 'Ошибка загрузки: ' + err.message });
 });

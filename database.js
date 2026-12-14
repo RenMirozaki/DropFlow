@@ -51,15 +51,17 @@ async function initDB() {
                 sizes JSONB DEFAULT '[]',
                 media JSONB DEFAULT '[]',
                 link TEXT,
+                views INTEGER DEFAULT 0,
                 reviews JSONB DEFAULT '[]'
             );
         `);
         
-        // Автоматически добавляем недостающие колонки, если таблица уже была создана ранее
+        // Автоматически добавляем недостающие колонки
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS variants JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS sizes JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS media JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS link TEXT`);
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS views INTEGER DEFAULT 0`);
 
         // КАТЕГОРИИ
         await pool.query(`
@@ -135,7 +137,7 @@ async function initDB() {
             );
         `);
 
-        // КОММЕНТАРИИ (Добавлена колонка rating для звезд)
+        // КОММЕНТАРИИ (С фотографиями)
         await pool.query(`
             CREATE TABLE IF NOT EXISTS comments (
                 id SERIAL PRIMARY KEY,
@@ -144,11 +146,18 @@ async function initDB() {
                 user_name VARCHAR(255),
                 text TEXT NOT NULL,
                 rating INTEGER DEFAULT 5,
+                images JSONB DEFAULT '[]',
                 approved BOOLEAN DEFAULT false,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `);
         await pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS rating INTEGER DEFAULT 5`);
+        await pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'`);
+
+        // ИНДЕКСЫ ДЛЯ УСКОРЕНИЯ РАБОТЫ
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_orders_user_login ON orders(user_login)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_comments_product_id ON comments(product_id)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_pickup_city ON pickup_points(city)`);
 
         console.log('✅ Таблицы в PostgreSQL успешно проверены/созданы (с индексами).');
     } catch (err) {
