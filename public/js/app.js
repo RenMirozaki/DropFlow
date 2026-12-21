@@ -81,7 +81,6 @@ function filteredProducts() {
 
 function renderMediaHtml(media, p) {
     const arr = (media && media.length) ? media : [{ type: 'image', url: p.image || 'images/placeholder.png' }];
-    
     const slides = arr.map(m => `
         <div class="media-slide">
             ${m.type === 'video'
@@ -89,11 +88,9 @@ function renderMediaHtml(media, p) {
                 : `<img class="product-img" src="${esc(m.url)}" alt="${esc(p.name)}">`}
         </div>
     `);
-
     const firstClone = slides[0];
     const lastClone = slides[slides.length - 1];
     const allSlides = [lastClone, ...slides, firstClone].join('');
-
     return `
         <div class="media-container">
             <div class="media-track" style="transform: translateX(-100%);">
@@ -112,18 +109,17 @@ function renderProducts() {
     const slice = list.slice((state.page - 1) * state.perPage, state.page * state.perPage);
 
     grid.innerHTML = slice.map(p => {
-        
-       const avgRating = p.avg_rating || 5.0;
-const reviewsCount = p.reviews_count || 0;
+        const avgRating = p.avg_rating || 5.0;
+        const reviewsCount = p.reviews_count || 0;
         return `
         <article class="product-card" data-id="${p.id}">
-            <div class="product-media" data-action="quickview" style="cursor:pointer;">${renderMediaHtml(p.media, p)}</div>
+           <div class="product-media" data-action="quickview" style="cursor:pointer; position:relative;">
+    ${renderMediaHtml(p.media, p)}
+    ${p.is_new ? '<span class="product-badge" style="position:absolute; top:6px; left:6px; z-index:5; background:var(--success); color:#000;">NEW</span>' : ''}
+</div>
             <div class="product-info">
                 <span class="product-category">${esc(p.category || '')}</span>
                 <h3 class="product-name">${esc(p.name)}</h3>
-                
-                <div style="font-size:10px; color:var(--success); margin:2px 0;">🚚 СДЭК от 2 дней</div>
-                
                 <div class="product-bottom">
                     <div class="product-price">
                         ${p.old_price && p.old_price > p.price 
@@ -138,9 +134,9 @@ const reviewsCount = p.reviews_count || 0;
                             <img src="images/coment.png" alt="Отзывы">
                         </button>
                         <div class="product-rating" title="Рейтинг" style="cursor:pointer;" onclick="openReviewModal(${p.id})">
-    ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
-    <span style="font-size:10px; color:var(--text-3); margin-left:2px;">(${reviewsCount})</span>
-</div>
+                            ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
+                            <span style="font-size:10px; color:var(--text-3); margin-left:2px;">(${reviewsCount})</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -175,17 +171,15 @@ function renderBanner() {
     box.innerHTML = img ? `<div class="catalog-banner"><img src="${esc(img)}" alt="Акция"></div>` : '';
 }
 
-// ИСПРАВЛЕННЫЙ РАСЧЕТ ПРОМОКОДОВ (процент и фикс)
 function cartTotals() {
     const cart = Store.getCart();
     const selectedItems = cart.filter(i => state.selectedCartIds.includes(i.id));
     const items = selectedItems.reduce((s, i) => s + i.quantity, 0);
     const total = selectedItems.reduce((s, i) => s + i.quantity * i.price, 0);
-    
     let discount = 0;
     if (state.promo) {
-        discount = state.promo.type === 'percent' 
-            ? Math.round(total * state.promo.value / 100) 
+        discount = state.promo.type === 'percent'
+            ? Math.round(total * state.promo.value / 100)
             : Math.min(state.promo.value, total);
     }
     return { items, total, discount, payable: Math.max(0, total - discount) };
@@ -255,21 +249,18 @@ function openQuickView(id) {
     if (!p) return;
     hideCookieBanner();
 
-    // Отправляем просмотр на сервер
     fetch('/api/products/' + id + '/view', { method: 'POST' }).catch(() => {});
 
     const variants = (p.variants && p.variants.length) ? p.variants : [p];
     const current = variants[0];
     const avgRating = p.avg_rating || 5.0;
-const reviewsCount = p.reviews_count || 0;
-    // Похожие товары
-    // Блок рекомендаций (загружается асинхронно)
-const similarHtml = `
-    <div id="similarBlock" style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px; display:none;">
-        <h4 style="font-size:12px; color:var(--text-3); margin-bottom:4px;">С этим часто покупают</h4>
-        <div id="similarList" style="display:flex; flex-direction:column; gap:4px;"></div>
-    </div>
-`;
+    const reviewsCount = p.reviews_count || 0;
+
+    const similarHtml = `
+        <div id="similarBlock" style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px; display:none;">
+            <div id="similarList" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+        </div>
+    `;
 
     $('quickViewBody').innerHTML = `
         <div class="quick-view-body">
@@ -296,58 +287,52 @@ const similarHtml = `
                 <span class="product-category">${esc(current.category || p.category || '')}</span>
                 <h2 style="color:#fff;">${esc(current.name || p.name)}</h2>
                 <div class="product-price" style="font-size:24px;">${price(current.price || p.price)}</div>
-                
+
                 <div class="qv-rating" style="margin:8px 0; color:var(--accent); cursor:pointer;" onclick="openReviewModal(${p.id})" title="Посмотреть отзывы">
-    ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
-    <span style="font-size:12px; color:var(--text-3);">(${reviewsCount} отзывов)</span>
-</div>
-                
+                    ${'★'.repeat(Math.round(avgRating))}${'☆'.repeat(5 - Math.round(avgRating))}
+                    <span style="font-size:12px; color:var(--text-3);">(${reviewsCount} отзывов)</span>
+                </div>
+
                 <div class="qv-sizes" style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
                     ${(current.sizes || []).map(s => `<button class="btn-ghost qv-size" data-size="${esc(s)}" style="padding:4px 8px; font-size:12px;">${esc(s)}</button>`).join('')}
                 </div>
-                
+
                 <div class="qv-description" style="color:var(--text-2); font-size:14px; flex:1; overflow-y:auto; max-height: 120px; padding-right:4px;">
                     ${esc(current.description || p.description || '')}
                 </div>
-                
+
                 <div style="display:flex; gap:6px; margin-top:8px;">
                     <button class="btn-accent btn-add-cart" data-qv-add="${p.id}" title="В корзину" style="flex:1;">
                         <img src="images/cart.png" alt="В корзину">
                     </button>
-                    <button class="btn-ghost" style="flex:1; font-size:12px;" onclick="window.open('https://t.me/mirozak', '_blank')">
+                    <a href="https://t.me/mirozak" target="_blank" class="btn-ghost" style="flex:1; font-size:12px; text-decoration:none;">
                         💬 Поддержка
-                    </button>
+                    </a>
                 </div>
-                
+
                 ${similarHtml}
             </div>
         </div>`;
     $('quickViewModal').classList.add('open');
-// Загружаем рекомендации
-fetch(`/api/products/${p.id}/similar`)
-    .then(r => r.json())
-    .then(list => {
-        if (!list || !list.length) return;
-        const block = document.getElementById('similarBlock');
-        const container = document.getElementById('similarList');
-        if (!block || !container) return;
-        
-        container.innerHTML = list.map(s => `
-            <div style="display:flex; gap:8px; align-items:center; padding:4px; cursor:pointer; border-radius:6px; transition:background 0.2s;" 
-                 onmouseover="this.style.background='var(--bg-3)'" 
-                 onmouseout="this.style.background='none'"
-                 onclick="openQuickView(${s.id})">
-                <img src="${esc(s.image || 'images/placeholder.png')}" style="width:36px; height:36px; object-fit:cover; border-radius:4px;">
-                <div style="flex:1;">
-                    <div style="font-size:12px; color:#fff;">${esc(s.name)}</div>
+
+    fetch(`/api/products/${p.id}/similar`)
+        .then(r => r.json())
+        .then(list => {
+            if (!list || !list.length) return;
+            const block = document.getElementById('similarBlock');
+            const container = document.getElementById('similarList');
+            if (!block || !container) return;
+            container.innerHTML = list.map(s => `
+                <div style="cursor:pointer; border:1px solid var(--border); border-radius:8px; padding:4px; background:var(--card);" onclick="openQuickView(${s.id})">
+                    <img src="${esc(s.image || 'images/placeholder.png')}" style="width:100%; height:70px; object-fit:cover; border-radius:4px;">
+                    <div style="font-size:11px; color:#fff; margin-top:2px;">${esc(s.name)}</div>
                     <div style="font-size:11px; color:var(--accent);">${price(s.price)}</div>
                 </div>
-            </div>
-        `).join('');
-        block.style.display = 'block';
-    })
-    .catch(() => {});
-    // Свайп для картинок в быстром просмотре
+            `).join('');
+            block.style.display = 'block';
+        })
+        .catch(() => {});
+
     let qvStartX = 0;
     let qvMediaIndex = 1;
     const qvMedia = $('qvMedia');
@@ -365,7 +350,6 @@ fetch(`/api/products/${p.id}/similar`)
         const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
         const diff = qvStartX - clientX;
         if (qvTrack) qvTrack.style.transition = 'transform 0.3s ease-in-out';
-        
         if (Math.abs(diff) > 20) {
             if (diff > 0) {
                 qvMediaIndex++;
@@ -412,25 +396,29 @@ function renderPage(key) {
         const s = state.settings;
         page = `<p><b>Компания:</b> ${esc(s.legalName || '')}</p><p><b>ИНН:</b> ${esc(s.inn || '')}</p><p><b>Email:</b> ${esc(s.email || '')}</p><p><b>Телефон:</b> ${esc(s.phone || '')}</p><p><b>Адрес:</b> ${esc(s.address || '')}</p>`;
     }
-      if (key === 'faq') {
-        page = (pages.faq || '') + '<br><br>' + (pages.delivery || '');
+    if (key === 'faq') {
+        page = (pages.faq || '') + `
+            <div style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
+                <div class="faq-item">
+                    <button class="faq-q" data-faq-toggle style="color:var(--accent); font-weight:600; border:none; padding:8px 0;">Доставка и оплата</button>
+                    <div class="faq-a">
+                        <h4 style="color:#fff; margin-bottom:4px; font-size:14px;">Доставка</h4>
+                        <p>Мы отправляем заказы службой СДЭК по всей России. Вы можете выбрать удобный пункт выдачи (ПВЗ) на карте или заказать курьерскую доставку до двери.</p>
+                        <h4 style="color:#fff; margin:12px 0 4px; font-size:14px;">Оплата</h4>
+                        <p>Оплата производится онлайн через ЮKassa: банковские карты, СБП и другие доступные способы. Платёж защищён, после оплаты вы получаете чек на email.</p>
+                    </div>
+                </div>
+            </div>
+        `;
     }
     const titles = { about: 'О нас', delivery: 'Доставка и оплата', faq: 'Часто спрашивают', offer: 'Публичная оферта', privacy: 'Политика конфиденциальности', 'personal-data': 'Обработка персональных данных', contacts: 'Контакты' };
     $('pageBody').innerHTML = `<h2 class="modal-title" style="margin-bottom:12px;">${titles[key] || key}</h2><div style="color:var(--text-2); font-size:14px; line-height:1.7;">${page}</div>`;
     $('pageModal').classList.add('open');
-
-    $('pageBody').querySelectorAll('.faq-q').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const item = btn.closest('.faq-item');
-            if (item) item.classList.toggle('open');
-        });
-    });
 }
 
 function openCheckout() {
     if (!Auth.isLoggedIn()) { toast('Войдите в аккаунт', 'error'); toggleCart(false); window.location.href = 'login.html'; return; }
     hideCookieBanner();
-    
     const saved = localStorage.getItem('saved_pickup');
     if (saved) {
         const p = JSON.parse(saved);
@@ -444,17 +432,13 @@ function openCheckout() {
         $('checkoutPickupTitle').textContent = 'Пункт выдачи не выбран';
         $('checkoutPickupAddress').textContent = 'Нажмите на карту';
     }
-    
     $('checkoutTotal').textContent = price(cartTotals().payable);
     $('checkoutModal').classList.add('open');
     toggleCart(false);
 }
 
 async function loadPickupPointsForMap() {
-    if (state.pickupPoints.length) {
-        initPickupMap();
-        return;
-    }
+    if (state.pickupPoints.length) { initPickupMap(); return; }
     try {
         const res = await fetch('/api/pickup');
         const data = await res.json();
@@ -464,117 +448,55 @@ async function loadPickupPointsForMap() {
 }
 
 function initPickupMap() {
-    if (typeof ymaps === 'undefined') {
-        console.error('Яндекс Карты API не загружен.');
-        return;
-    }
-
+    if (typeof ymaps === 'undefined') { console.error('Яндекс Карты API не загружен.'); return; }
     const loader = $('mapLoader');
     if (loader) loader.style.display = 'flex';
 
     const createMap = () => {
-        if (typeof ymaps.Clusterer === 'undefined') {
-            setTimeout(createMap, 100);
-            return;
-        }
-
+        if (typeof ymaps.Clusterer === 'undefined') { setTimeout(createMap, 100); return; }
         ymaps.ready(() => {
-            const map = new ymaps.Map('pickupMap', {
-                center: [55.75, 37.61],
-                zoom: 5,
-                controls: ['zoomControl', 'fullscreenControl']
-            });
-
+            const map = new ymaps.Map('pickupMap', { center: [55.75, 37.61], zoom: 5, controls: ['zoomControl', 'fullscreenControl'] });
             const clusterer = new ymaps.Clusterer({
-                clusterIcons: [{
-                    href: 'images/cluster.png',
-                    size: [40, 40],
-                    offset: [-20, -20]
-                }],
-                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass(
-                    '<div style="' +
-                        'color: #000; font-weight: bold; font-size: 13px;' +
-                        'display: flex; align-items: center; justify-content: center;' +
-                        'width: 40px; height: 40px;' +
-                    '">$[properties.geoObjects.length]</div>'
-                ),
-                groupByCoordinates: false,
-                clusterDisableClickZoom: true,
-                clusterHideIconOnBalloonOpen: false,
-                geoObjectHideIconOnBalloonOpen: false
+                clusterIcons: [{ href: 'images/cluster.png', size: [40, 40], offset: [-20, -20] }],
+                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass('<div style="color: #000; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;">$[properties.geoObjects.length]</div>'),
+                groupByCoordinates: false, clusterDisableClickZoom: true,
+                clusterHideIconOnBalloonOpen: false, geoObjectHideIconOnBalloonOpen: false
             });
-
             let hasPoints = false;
             const geoObjects = [];
-            
             const userCity = localStorage.getItem('user_city');
-            const filteredPoints = userCity 
+            const filteredPoints = userCity
                 ? state.pickupPoints.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()))
                 : state.pickupPoints;
-
             filteredPoints.forEach(point => {
                 if (!point.lat || !point.lng) return;
-                const isRussia = (
-                    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) ||
-                    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)
-                );
+                const isRussia = ((point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) || (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23));
                 if (!isRussia) return;
-
                 hasPoints = true;
                 const placemark = new ymaps.Placemark([point.lat, point.lng], {
                     balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
                     hintContent: `${esc(point.city)}, ${esc(point.address)}`
-                }, {
-                    iconLayout: 'default#image',
-                    iconImageHref: 'images/marker.png',
-                    iconImageSize: [32, 32],
-                    iconImageOffset: [-16, -32]
-                });
-
+                }, { iconLayout: 'default#image', iconImageHref: 'images/marker.png', iconImageSize: [32, 32], iconImageOffset: [-16, -32] });
                 placemark.events.add('click', () => { selectPickup(point.id); });
                 geoObjects.push(placemark);
             });
-
-            if (geoObjects.length > 0) {
-                clusterer.add(geoObjects);
-                map.geoObjects.add(clusterer);
-            }
-
-            if (hasPoints && filteredPoints[0]?.lat) {
-                map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
-            }
-
-            setTimeout(() => {
-                if (loader) loader.style.display = 'none';
-            }, 500);
+            if (geoObjects.length > 0) { clusterer.add(geoObjects); map.geoObjects.add(clusterer); }
+            if (hasPoints && filteredPoints[0]?.lat) map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
+            setTimeout(() => { if (loader) loader.style.display = 'none'; }, 500);
         });
     };
-
     createMap();
 }
 
 function renderPickupListForMap(filterText = '') {
     const box = $('pickupPointsList');
     if (!box) return;
-    
     const query = filterText.toLowerCase().trim();
     const userCity = localStorage.getItem('user_city');
-    
     let filtered = state.pickupPoints;
-    if (query) {
-        filtered = filtered.filter(p => 
-            (p.city || '').toLowerCase().includes(query) || 
-            (p.address || '').toLowerCase().includes(query)
-        );
-    } else if (userCity) {
-        filtered = filtered.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()));
-    }
-
-    if (!filtered.length) { 
-        box.innerHTML = '<div class="cart-empty">Ничего не найдено</div>'; 
-        return; 
-    }
-    
+    if (query) filtered = filtered.filter(p => (p.city || '').toLowerCase().includes(query) || (p.address || '').toLowerCase().includes(query));
+    else if (userCity) filtered = filtered.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()));
+    if (!filtered.length) { box.innerHTML = '<div class="cart-empty">Ничего не найдено</div>'; return; }
     box.innerHTML = filtered.slice(0, 100).map(p => `
         <div class="order-card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; margin-bottom:4px;" data-pickup-id="${p.id}">
             <div><b style="color:#fff; font-size:13px;">${esc(p.city)}, ${esc(p.address)}</b><div style="font-size:11px; color:var(--text-3);">${esc(p.name || 'ПВЗ')}</div></div>
@@ -585,7 +507,6 @@ function renderPickupListForMap(filterText = '') {
 function selectPickup(id) {
     const p = state.pickupPoints.find(x => String(x.id) === String(id));
     if (!p) return;
-    
     if (state.isProfilePickup) {
         localStorage.setItem('saved_pickup', JSON.stringify(p));
         state.isProfilePickup = false;
@@ -647,7 +568,6 @@ function loadProfileSettings() {
     const box = $('savedPickupInfo');
     const label = $('pickupLabel');
     if (!box) return;
-    
     const saved = localStorage.getItem('saved_pickup');
     if (saved) {
         const p = JSON.parse(saved);
@@ -662,16 +582,11 @@ function loadProfileSettings() {
         if (label) label.textContent = 'Укажите ПВЗ CDEK';
         box.innerHTML = '';
     }
-    
     $('changePickupBtn')?.addEventListener('click', () => {
         state.isProfilePickup = true;
         const container = $('profileMapContainer');
-        if (container.style.display === 'none') {
-            container.style.display = 'block';
-            initProfileMap();
-        } else {
-            container.style.display = 'none';
-        }
+        if (container.style.display === 'none') { container.style.display = 'block'; initProfileMap(); }
+        else container.style.display = 'none';
     });
 }
 
@@ -679,77 +594,38 @@ function initProfileMap() {
     if (typeof ymaps === 'undefined') return;
     const loader = $('profileMapLoader');
     if (loader) loader.style.display = 'flex';
-
     const createMap = () => {
-        if (typeof ymaps.Clusterer === 'undefined') {
-            setTimeout(createMap, 100);
-            return;
-        }
-
+        if (typeof ymaps.Clusterer === 'undefined') { setTimeout(createMap, 100); return; }
         ymaps.ready(() => {
-            const map = new ymaps.Map('profilePickupMap', {
-                center: [55.75, 37.61],
-                zoom: 5,
-                controls: ['zoomControl']
-            });
-
+            const map = new ymaps.Map('profilePickupMap', { center: [55.75, 37.61], zoom: 5, controls: ['zoomControl'] });
             const clusterer = new ymaps.Clusterer({
                 clusterIcons: [{ href: 'images/cluster.png', size: [40, 40], offset: [-20, -20] }],
-                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass(
-                    '<div style="color:#000;font-weight:bold;font-size:13px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;">$[properties.geoObjects.length]</div>'
-                ),
+                clusterIconContentLayout: ymaps.templateLayoutFactory.createClass('<div style="color:#000;font-weight:bold;font-size:13px;display:flex;align-items:center;justify-content:center;width:40px;height:40px;">$[properties.geoObjects.length]</div>'),
                 groupByCoordinates: false
             });
-
             let hasPoints = false;
             const geoObjects = [];
-            
             const userCity = localStorage.getItem('user_city');
-            const filteredPoints = userCity 
+            const filteredPoints = userCity
                 ? state.pickupPoints.filter(p => (p.city || '').toLowerCase().includes(userCity.toLowerCase()))
                 : state.pickupPoints;
-
             filteredPoints.forEach(point => {
                 if (!point.lat || !point.lng) return;
-                const isRussia = (
-                    (point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) ||
-                    (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23)
-                );
+                const isRussia = ((point.lat >= 41 && point.lat <= 82 && point.lng >= 19 && point.lng <= 180) || (point.lat >= 54 && point.lat <= 56 && point.lng >= 19 && point.lng <= 23));
                 if (!isRussia) return;
-
                 hasPoints = true;
                 const placemark = new ymaps.Placemark([point.lat, point.lng], {
                     balloonContent: `<b>${esc(point.city)}</b><br>${esc(point.address)}<br><span style="color:gray">${esc(point.name || 'ПВЗ')}</span>`,
                     hintContent: `${esc(point.city)}, ${esc(point.address)}`
-                }, {
-                    iconLayout: 'default#image',
-                    iconImageHref: 'images/marker.png',
-                    iconImageSize: [32, 32],
-                    iconImageOffset: [-16, -32]
-                });
-
-                placemark.events.add('click', () => { 
-                    state.isProfilePickup = true;
-                    selectPickup(point.id);
-                });
+                }, { iconLayout: 'default#image', iconImageHref: 'images/marker.png', iconImageSize: [32, 32], iconImageOffset: [-16, -32] });
+                placemark.events.add('click', () => { state.isProfilePickup = true; selectPickup(point.id); });
                 geoObjects.push(placemark);
             });
-
-            if (geoObjects.length > 0) {
-                clusterer.add(geoObjects);
-                map.geoObjects.add(clusterer);
-            }
-
-            if (hasPoints && filteredPoints[0]?.lat) {
-                map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
-            }
-
-            setTimeout(() => {
-                if (loader) loader.style.display = 'none';
-            }, 500);
+            if (geoObjects.length > 0) { clusterer.add(geoObjects); map.geoObjects.add(clusterer); }
+            if (hasPoints && filteredPoints[0]?.lat) map.setCenter([filteredPoints[0].lat, filteredPoints[0].lng], 10);
+            setTimeout(() => { if (loader) loader.style.display = 'none'; }, 500);
         });
     };
-
     createMap();
 }
 
@@ -758,8 +634,8 @@ async function loadMyOrders() {
     try {
         const res = await fetch('/api/orders/my', { headers: Store.authHeaders() });
         if (res.status === 401) { box.innerHTML = '<p>Войдите заново</p>'; return; }
-        const orders = await res.json();
-        if (!orders.length) { box.innerHTML = '<p style="color:var(--text-2);">Заказов нет.</p>'; return; }
+        const orders = (await res.json()).filter(o => o.payment_status === 'paid');
+        if (!orders.length) { box.innerHTML = '<p style="color:var(--text-2);">Оплаченных заказов нет.</p>'; return; }
         const labels = { paid: 'Оплачен', pending: 'Ожидает', canceled: 'Отменён' };
         const statusLabels = { active: 'Оформлен', shipped: 'В доставке', delivering: 'Доставляется', arrived: 'Приехал', done: 'Завершён', canceled: 'Отменён' };
         box.innerHTML = orders.map(o => `
@@ -774,14 +650,14 @@ async function loadMyOrders() {
                 </div>
                 <div id="orderDetails-${o.id}" style="display:none; margin-top:8px;">
                     ${(o.items || []).map(item => `
-                        <div style="display:flex; gap:8px; align-items:center; padding:6px; border-bottom:1px solid var(--border);">
+                        <div style="display:flex; gap:8px; align-items:center; padding:6px; border-bottom:1px solid var(--border); cursor:pointer;" onclick="openQuickView(${item.id})">
                             <img src="${item.image || 'images/placeholder.png'}" style="width:40px; height:40px; border-radius:4px; object-fit:cover;">
                             <div style="flex:1;">
                                 <div style="font-size:12px; color:#fff;">${esc(item.name)}</div>
                                 <div style="color:var(--accent); font-size:12px;">${price(item.price)}</div>
                             </div>
-                            ${o.status === 'arrived' || o.status === 'done' 
-                                ? `<button class="btn-accent" onclick="openWriteReviewModal(${item.id})">Оставить отзыв</button>` 
+                            ${o.status === 'arrived' || o.status === 'done'
+                                ? `<button class="btn-accent" onclick="event.stopPropagation();openWriteReviewModal(${item.id})">Оставить отзыв</button>`
                                 : ''}
                         </div>
                     `).join('')}
@@ -818,8 +694,8 @@ function bindEvents() {
     const menuBtn = $('menuToggleBtn'), menuPopup = $('siteMenuPopup');
     if (menuBtn && menuPopup) {
         menuBtn.addEventListener('click', (e) => { e.stopPropagation(); menuPopup.classList.toggle('open'); });
-        document.addEventListener('click', (e) => { if (!menuPopup.contains(e.target) && !menuBtn.contains(e.target)) menuPopup.classList.remove('open'); });
     }
+    $('closeMenuBtn')?.addEventListener('click', () => menuPopup?.classList.remove('open'));
 
     $('authBtn')?.addEventListener('click', () => {
         if (Auth.isLoggedIn()) {
@@ -830,7 +706,15 @@ function bindEvents() {
 
     document.addEventListener('click', e => {
         const link = e.target.closest('[data-page]');
-        if (link) { e.preventDefault(); renderPage(link.dataset.page); menuPopup?.classList.remove('open'); }
+        if (link) { e.preventDefault(); renderPage(link.dataset.page); }
+    });
+
+    // Делегирование FAQ (работает и для страниц из БД, и для «Доставка и оплата»)
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('.faq-q');
+        if (!btn) return;
+        const item = btn.closest('.faq-item');
+        if (item) item.classList.toggle('open');
     });
 
     $('searchInput')?.addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderProducts(); });
@@ -857,13 +741,10 @@ function bindEvents() {
                 Store.setCart(cart); updateBadges(); toast('Добавлено в корзину', 'success');
             }
         }
-                if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
-        if (e.target.closest('[data-action="reviews"]')) {
-            openReviewModal(id); // <--- Открываем модалку отзывов
-        }
+        if (e.target.closest('[data-action="quickview"]')) openQuickView(id);
+        if (e.target.closest('[data-action="reviews"]')) openReviewModal(id);
     });
 
-    // Свайп картинок на карточке
     let startX = 0;
     let currentCard = null;
     let isDragging = false;
@@ -876,7 +757,6 @@ function bindEvents() {
         currentCard = mediaBox.closest('.product-card');
         mediaBox.dataset.userInteracting = 'true';
         isDragging = true;
-        
         const track = mediaBox.querySelector('.media-track');
         if (track) track.style.transition = 'none';
     };
@@ -887,7 +767,6 @@ function bindEvents() {
         const mediaBox = currentCard.querySelector('.product-media');
         const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
         const diff = startX - clientX;
-
         const track = mediaBox.querySelector('.media-track');
         if (track) track.style.transition = 'transform 0.3s ease-in-out';
 
@@ -895,9 +774,7 @@ function bindEvents() {
             const p = state.products.find(x => x.id === Number(currentCard.dataset.id));
             const sorted = sortMedia(p?.media);
             if (sorted.length < 2) return;
-
             let idx = Number(mediaBox.dataset.mediaIndex || 1);
-            
             if (diff > 0) {
                 idx++;
                 if (idx > sorted.length) {
@@ -923,7 +800,6 @@ function bindEvents() {
                     return;
                 }
             }
-            
             mediaBox.dataset.mediaIndex = idx;
             track.style.transform = `translateX(-${idx * 100}%)`;
         } else {
@@ -931,10 +807,7 @@ function bindEvents() {
             if (track) track.style.transform = `translateX(-${idx * 100}%)`;
         }
 
-        setTimeout(() => {
-            if (mediaBox) mediaBox.dataset.userInteracting = 'false';
-        }, 2000);
-
+        setTimeout(() => { if (mediaBox) mediaBox.dataset.userInteracting = 'false'; }, 2000);
         currentCard = null;
     };
 
@@ -989,9 +862,7 @@ function bindEvents() {
     });
     $('pickupSearchInput')?.addEventListener('input', (e) => {
         renderPickupListForMap(e.target.value);
-        if (state.pickupPoints.length) {
-            initPickupMap();
-        }
+        if (state.pickupPoints.length) initPickupMap();
     });
 
     $('closeMapModal')?.addEventListener('click', () => $('mapModal').classList.remove('open'));
@@ -1012,10 +883,7 @@ function bindEvents() {
     $('confirmNo')?.addEventListener('click', () => $('confirmModal').classList.remove('open'));
     $('confirmModal')?.addEventListener('click', e => { if (e.target === $('confirmModal')) $('confirmModal').classList.remove('open'); });
 
-    // Модалка города
-    if (!localStorage.getItem('user_city')) {
-        setTimeout(() => $('cityModal')?.classList.add('open'), 1000);
-    }
+    if (!localStorage.getItem('user_city')) setTimeout(() => $('cityModal')?.classList.add('open'), 1000);
 
     let cityTimeout = null;
     $('cityInput')?.addEventListener('input', (e) => {
@@ -1023,16 +891,13 @@ function bindEvents() {
         const query = e.target.value.trim();
         const box = $('citySuggestions');
         if (query.length < 2) { box.style.display = 'none'; return; }
-
         cityTimeout = setTimeout(async () => {
             try {
                 const url = `https://geocode-maps.yandex.ru/1.x/?apikey=d4ff7a48-1bd1-4139-976e-9c8ed522893d&geocode=${encodeURIComponent(query)}&format=json&limit=5&kind=locality`;
                 const res = await fetch(url);
                 const data = await res.json();
                 const items = data.response.GeoObjectCollection.featureMember;
-                
                 if (!items.length) { box.style.display = 'none'; return; }
-                
                 box.innerHTML = items.map(item => {
                     const geo = item.GeoObject;
                     const name = geo.name;
@@ -1040,12 +905,8 @@ function bindEvents() {
                     return `<div class="city-suggestion" data-city="${esc(name)}" style="padding:8px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${esc(full)}</div>`;
                 }).join('');
                 box.style.display = 'block';
-                
                 box.querySelectorAll('.city-suggestion').forEach(el => {
-                    el.addEventListener('click', () => {
-                        $('cityInput').value = el.dataset.city;
-                        box.style.display = 'none';
-                    });
+                    el.addEventListener('click', () => { $('cityInput').value = el.dataset.city; box.style.display = 'none'; });
                 });
             } catch (err) { box.style.display = 'none'; }
         }, 300);
@@ -1057,10 +918,7 @@ function bindEvents() {
         localStorage.setItem('user_city', city);
         $('cityModal').classList.remove('open');
         toast('Город сохранён: ' + city, 'success');
-        if (state.pickupPoints.length) {
-            initPickupMap();
-            renderPickupListForMap();
-        }
+        if (state.pickupPoints.length) { initPickupMap(); renderPickupListForMap(); }
     });
 
     const cookieCheck = $('cookieAgreeCheck'), cookieBtn = $('cookieAccept');
@@ -1070,23 +928,18 @@ function bindEvents() {
     }
 }
 
-// === ФУНКЦИИ ДЛЯ ОТЗЫВОВ (ЧТЕНИЕ) ===
 async function openReviewModal(productId) {
     const modal = document.getElementById('reviewModal');
     const list = document.getElementById('reviewsList');
-    
     modal.classList.add('open');
     list.innerHTML = '<p style="color:var(--text-3); font-size:12px; text-align:center;">Загрузка...</p>';
-
     try {
         const res = await fetch(`/api/comments?productId=${productId}`);
         const reviews = await res.json();
-        
         if (!reviews.length) {
             list.innerHTML = '<p style="color:var(--text-3); font-size:12px; text-align:center;">Отзывов пока нет.</p>';
             return;
         }
-
         list.innerHTML = reviews.map(r => {
             const imgs = (r.images || []).map(img => `<img src="${esc(img)}" style="width:50px; height:50px; object-fit:cover; border-radius:4px; margin-right:4px; margin-top:4px;">`).join('');
             return `
@@ -1105,23 +958,19 @@ async function openReviewModal(productId) {
     }
 }
 
-// Закрытие модалки отзывов
 document.addEventListener('click', (e) => {
     if (e.target.id === 'closeReviewModal' || e.target.id === 'reviewModal') {
         document.getElementById('reviewModal').classList.remove('open');
     }
 });
 
-// === ФУНКЦИИ ДЛЯ ОТЗЫВОВ (НАПИСАНИЕ) ===
 let currentWriteProductId = null;
 
 function openWriteReviewModal(productId) {
     currentWriteProductId = productId;
     const modal = document.getElementById('reviewModal');
     const list = document.getElementById('reviewsList');
-    
     modal.classList.add('open');
-    
     list.innerHTML = `
         <div id="reviewFormContainer">
             <h3 style="font-size:14px; margin-bottom:8px; color:#fff;">Оставить отзыв</h3>
@@ -1154,9 +1003,7 @@ function openWriteReviewModal(productId) {
             <button class="btn-accent full" id="submitReviewBtn" style="padding:8px;">Отправить отзыв</button>
         </div>
     `;
-    
     updateRatingStars(5);
-    
     document.querySelectorAll('#ratingStars span').forEach(star => {
         star.addEventListener('click', () => {
             const val = Number(star.dataset.star);
@@ -1164,7 +1011,6 @@ function openWriteReviewModal(productId) {
             updateRatingStars(val);
         });
     });
-
     document.getElementById('reviewImages')?.addEventListener('change', (e) => {
         const preview = document.getElementById('reviewImagesPreview');
         const nameEl = document.getElementById('reviewFileName');
@@ -1186,18 +1032,14 @@ function openWriteReviewModal(productId) {
             if (nameEl) nameEl.textContent = 'Файл не выбран';
         }
     });
-
     document.getElementById('submitReviewBtn')?.addEventListener('click', async () => {
         const text = document.getElementById('reviewText').value.trim();
         const rating = Number(document.getElementById('reviewRating').value);
         const files = document.getElementById('reviewImages').files;
-        
         if (text.length < 3) { toast('Напишите отзыв (минимум 3 символа)', 'error'); return; }
-        
         const btn = document.getElementById('submitReviewBtn');
         btn.disabled = true;
         btn.textContent = 'Отправка...';
-
         try {
             const images = [];
             for (const file of Array.from(files).slice(0, 3)) {
@@ -1207,14 +1049,12 @@ function openWriteReviewModal(productId) {
                 const upData = await upRes.json();
                 if (upData.success) images.push(upData.url);
             }
-
             const res = await fetch('/api/comments', {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, Store.authHeaders()),
                 body: JSON.stringify({ productId: currentWriteProductId, text, rating, images })
             });
             const data = await res.json();
-            
             if (data.success) {
                 toast('Отзыв отправлен на модерацию', 'success');
                 document.getElementById('reviewModal').classList.remove('open');
@@ -1243,7 +1083,6 @@ window.openReviewForProduct = function(productId) {
 document.addEventListener('DOMContentLoaded', async () => {
     window.cookieBannerEl = document.getElementById('cookieBanner');
     if (window.cookieBannerEl && !Store.getCookieOk() && Store.getSession()) window.cookieBannerEl.style.display = 'flex';
-
     bindEvents();
     updateBadges();
     updateAuthButton();
@@ -1260,27 +1099,3 @@ function sortMedia(media) {
         return 0;
     });
 }
-// === АККОРДЕОН "ДОСТАВКА И ОПЛАТА" ===
-document.addEventListener('DOMContentLoaded', () => {
-    const toggleBtn = document.getElementById('deliveryToggle');
-    const content = document.getElementById('deliveryContent');
-    const arrow = document.getElementById('deliveryArrow');
-
-    if (toggleBtn && content && arrow) {
-        toggleBtn.addEventListener('click', () => {
-            const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
-            
-            if (isOpen) {
-                // Закрываем
-                content.style.maxHeight = '0px';
-                content.style.opacity = '0';
-                arrow.style.transform = 'rotate(0deg)';
-            } else {
-                // Открываем
-                content.style.maxHeight = content.scrollHeight + 'px';
-                content.style.opacity = '1';
-                arrow.style.transform = 'rotate(180deg)';
-            }
-        });
-    }
-});

@@ -45,6 +45,7 @@ async function initDB() {
                 rating REAL DEFAULT 5,
                 popular BOOLEAN DEFAULT false,
                 hidden BOOLEAN DEFAULT false,
+                is_new BOOLEAN DEFAULT false,
                 image TEXT,
                 description TEXT,
                 variants JSONB DEFAULT '[]',
@@ -55,13 +56,12 @@ async function initDB() {
                 reviews JSONB DEFAULT '[]'
             );
         `);
-        
-        // Автоматически добавляем недостающие колонки
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS variants JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS sizes JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS media JSONB DEFAULT '[]'`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS link TEXT`);
         await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS views INTEGER DEFAULT 0`);
+        await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS is_new BOOLEAN DEFAULT false`);
 
         // КАТЕГОРИИ
         await pool.query(`
@@ -85,7 +85,6 @@ async function initDB() {
             );
         `);
 
-        // Создаем админа, если его нет
         const adminCheck = await pool.query(`SELECT id FROM users WHERE login = 'admin'`);
         if (adminCheck.rows.length === 0) {
             const bcrypt = require('bcrypt');
@@ -137,7 +136,7 @@ async function initDB() {
             );
         `);
 
-        // КОММЕНТАРИИ (С фотографиями)
+        // КОММЕНТАРИИ
         await pool.query(`
             CREATE TABLE IF NOT EXISTS comments (
                 id SERIAL PRIMARY KEY,
@@ -154,7 +153,7 @@ async function initDB() {
         await pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS rating INTEGER DEFAULT 5`);
         await pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'`);
 
-        // ИНДЕКСЫ ДЛЯ УСКОРЕНИЯ РАБОТЫ
+        // ИНДЕКСЫ
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_orders_user_login ON orders(user_login)`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_comments_product_id ON comments(product_id)`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_pickup_city ON pickup_points(city)`);

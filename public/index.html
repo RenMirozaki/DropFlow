@@ -4,9 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
-    <!-- SEO Мета-теги -->
     <title>DropFlow — Товары, которые делают дом</title>
-    <meta name="description" content="DropFlow — магазин отобранных товаров для дома с доставкой СДЭК и безопасной оплатой через ЮKassa. Только проверенные вещи с честными фото.">
+    <meta name="description" content="DropFlow — магазин отобранных товаров для дома с доставкой СДЭК и безопасной оплатой через ЮKassa.">
     <meta property="og:title" content="DropFlow — Товары, которые делают дом">
     <meta property="og:description" content="Магазин отобранных товаров для дома с доставкой СДЭК и оплатой ЮKassa.">
     <meta property="og:image" content="images/banner.jpg">
@@ -43,11 +42,21 @@
 </header>
 
 <div class="site-menu-popup" id="siteMenuPopup">
+    <button id="closeMenuBtn" style="position:absolute; top:8px; right:12px; background:none; border:none; color:var(--text-2); font-size:22px; cursor:pointer; line-height:1;">×</button>
     <a href="#" data-page="about">О нас</a>
     <a href="#" data-page="contacts">Контакты</a>
     <a href="#" data-page="faq">Частые вопросы</a>
     <div class="divider"></div>
-    <a href="https://t.me/mirozak" target="_blank">💬 Написать в поддержку (Telegram)</a>
+
+    <div style="display:flex; gap:8px; padding:4px 6px;">
+        <a href="https://t.me/mirozak" target="_blank" class="menu-social-btn" title="Telegram">
+            <img src="images/tg_icon.png" alt="Telegram">
+        </a>
+        <a href="https://vk.ru/club244407921/" target="_blank" class="menu-social-btn" title="ВКонтакте">
+            <img src="images/vk_icon.png" alt="ВКонтакте">
+        </a>
+    </div>
+
     <a href="#" id="installPwaBtn" style="display:none;">📲 Установить приложение</a>
     <div class="divider"></div>
     <a href="#" data-page="offer">Публичная оферта</a>
@@ -78,11 +87,10 @@
 
 <button id="toTop" class="btn-ghost" style="position:fixed; bottom:10px; right:10px; z-index:90; width:36px; height:36px; padding:0; border-radius:50%;">↑</button>
 
-<!-- Футер с партнерами -->
 <footer style="text-align:center; padding:30px 10px; border-top:1px solid var(--border); margin-top:40px; background:var(--bg-2);">
-    <div style="display:flex; justify-content:center; align-items:center; gap:20px; margin-bottom:10px; height:30px;">
-        <img src="images/cdek-logo.png" alt="СДЭК" style="height:100%; width:auto; object-fit:contain; opacity:0.6; filter: grayscale(100%); transition:0.2s;" onmouseover="this.style.opacity='1'; this.style.filter='none';" onmouseout="this.style.opacity='0.6'; this.style.filter='grayscale(100%)';">
-        <img src="images/yookassa-logo.png" alt="ЮKassa" style="height:100%; width:auto; object-fit:contain; opacity:0.6; filter: grayscale(100%); transition:0.2s;" onmouseover="this.style.opacity='1'; this.style.filter='none';" onmouseout="this.style.opacity='0.6'; this.style.filter='grayscale(100%)';">
+    <div style="display:flex; justify-content:center; align-items:center; gap:20px; margin-bottom:10px; height:36px;">
+        <img src="images/cdek-logo.png" alt="СДЭК" style="height:100%; width:auto; object-fit:contain;">
+        <img src="images/yookassa-logo.png" alt="ЮKassa" style="height:100%; width:auto; object-fit:contain;">
     </div>
     <div style="color:var(--text-3); font-size:11px;">
         &copy; 2024 DropFlow. Все права защищены.
@@ -135,16 +143,13 @@
     </div>
 </div>
 
-<!-- МОДАЛКА: КАРТА ПВЗ -->
 <div id="mapModal" class="modal">
     <div class="modal-content" style="max-width: 700px;">
         <button class="close-btn" id="closeMapModal">×</button>
         <h2 class="modal-title">Выберите ПВЗ</h2>
-        
         <div style="margin-bottom: 8px;">
             <input type="text" id="pickupSearchInput" class="input" placeholder="Введите город или адрес..." style="width: 100%;">
         </div>
-
         <div id="pickupMapWrap" style="height: 300px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; position: relative;">
             <div id="mapLoader" style="position: absolute; inset: 0; background: var(--bg-2); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
                 <div class="spinner"></div>
@@ -152,7 +157,6 @@
             </div>
             <div id="pickupMap" style="width:100%; height:100%;"></div>
         </div>
-        
         <div id="pickupPointsList" style="max-height: 150px; overflow-y: auto;"></div>
     </div>
 </div>
@@ -233,7 +237,6 @@
     </div>
 </div>
 
-<!-- МОДАЛКА: ОТЗЫВЫ (ТОЛЬКО ЧТЕНИЕ) -->
 <div id="reviewModal" class="modal">
     <div class="modal-content" style="max-width: 500px;">
         <button class="close-btn" id="closeReviewModal">×</button>
@@ -267,22 +270,42 @@
         });
     }
 
-    // PWA Install Button Logic
     let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        const btn = document.getElementById('installPwaBtn');
-        if (btn) btn.style.display = 'block';
-    });
-    document.getElementById('installPwaBtn')?.addEventListener('click', async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            document.getElementById('installPwaBtn').style.display = 'none';
-        }
-    });
+const installBtn = document.getElementById('installPwaBtn');
+const installed = localStorage.getItem('df_pwa_installed') === '1';
+
+function setInstallState(installedNow) {
+    if (!installBtn) return;
+    installBtn.style.display = 'block';
+    installBtn.innerHTML = installedNow ? '✅ Скачано' : '📲 Установить приложение';
+    installBtn.style.pointerEvents = installedNow ? 'none' : 'auto';
+    installBtn.style.opacity = installedNow ? '0.6' : '1';
+}
+
+if (installed) setInstallState(true);
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!installed) setInstallState(false);
+});
+
+installBtn?.addEventListener('click', async () => {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        localStorage.setItem('df_pwa_installed', '1');
+        setInstallState(true);
+    } else if (localStorage.getItem('df_pwa_installed') === '1') {
+        setInstallState(true);
+    }
+});
+
+window.addEventListener('appinstalled', () => {
+    localStorage.setItem('df_pwa_installed', '1');
+    setInstallState(true);
+});
 </script>
 </body>
 </html>

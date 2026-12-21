@@ -1,4 +1,4 @@
-// admin.js — DropFlow (Финальная версия)
+// admin.js — DropFlow
 document.addEventListener('DOMContentLoaded', () => {
     if (!document.querySelector('.admin-page')) return;
     if (!Auth.isAdmin()) { window.location.href = 'login.html'; return; }
@@ -167,8 +167,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="display:flex; gap:4px; align-items:center;">
                         <input type="file" id="varMedia-${i}" accept="image/*,video/*" multiple hidden>
                         <button type="button" class="btn-ghost" onclick="document.getElementById('varMedia-${i}').click()" style="padding:4px; height:28px; width:28px;">
-    <img src="images/galerey.png" alt="Галерея" style="width:16px; height:16px; object-fit:contain;">
-</button>
+                            <img src="images/galerey.png" alt="Галерея" style="width:16px; height:16px; object-fit:contain;">
+                        </button>
                         <div id="varMediaPreview-${i}" style="display:flex; gap:2px; flex-wrap:wrap;"></div>
                     </div>
                 </div>
@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const input = document.getElementById(`varMedia-${i}`);
                 const preview = document.getElementById(`varMediaPreview-${i}`);
                 if (!input || !preview) return;
-                
+
                 const renderVarMedia = () => {
                     preview.innerHTML = (v.media || []).map((m, mi) => `
                         <div style="position:relative; width:32px; height:32px; border-radius:4px; overflow:hidden; border:1px solid var(--border);">
@@ -238,6 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <input type="checkbox" class="toggle-checkbox" data-hide-toggle="${p.id}" id="toggle-${p.id}" ${p.hidden ? 'checked' : ''}>
                         <label class="toggle-label" for="toggle-${p.id}">Скрыт</label>
                     </div>
+                    ${p.is_new ? '<span class="product-badge" style="position:absolute; top:6px; left:6px; background:var(--success); color:#000; font-size:10px; font-weight:700; padding:2px 8px; border-radius:12px;">NEW</span>' : ''}
                     ${firstMedia.type === 'video'
                         ? `<video src="${DFUtil.escapeHtml(firstMedia.url)}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; margin-bottom:4px;" muted></video>`
                         : `<img src="${DFUtil.escapeHtml(firstMedia.url)}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; margin-bottom:4px;" onerror="this.src='https://via.placeholder.com/200?text=No+Img'">`}
@@ -258,21 +259,20 @@ document.addEventListener('DOMContentLoaded', () => {
             container.querySelectorAll('[data-hide-toggle]').forEach(t => t.addEventListener('change', async (e) => {
                 const id = Number(e.target.dataset.hideToggle);
                 const p = products.find(x => x.id === id);
-                if (p) { 
-                    p.hidden = e.target.checked; 
-                    // Отправляем ПОЛНЫЙ объект, чтобы не затереть другие поля
-                    await api('/api/products', { method: 'POST', body: JSON.stringify({ ...p, id: p.id, oldPrice: p.old_price }) }); 
+                if (p) {
+                    p.hidden = e.target.checked;
+                    await api('/api/products', { method: 'POST', body: JSON.stringify({ ...p, id: p.id, oldPrice: p.old_price, is_new: !!p.is_new }) });
                 }
             }));
 
             container.querySelectorAll('[data-preview-product]').forEach(btn => btn.addEventListener('click', () => {
                 const p = products.find(x => x.id === Number(btn.dataset.previewProduct));
-                if(p) {
+                if (p) {
                     const firstMedia = (p.media && p.media[0]) || { type: 'image', url: p.image || '' };
-                    let mediaHtml = firstMedia.type === 'video' 
+                    let mediaHtml = firstMedia.type === 'video'
                         ? `<video src="${DFUtil.escapeHtml(firstMedia.url)}" style="width:100%; height:150px; object-fit:cover; border-radius:6px; margin-bottom:8px;" muted autoplay loop></video>`
                         : `<img src="${DFUtil.escapeHtml(firstMedia.url)}" style="width:100%; height:150px; object-fit:cover; border-radius:6px; margin-bottom:8px;">`;
-                    
+
                     document.getElementById('previewProductBody').innerHTML = `
                         ${mediaHtml}
                         <span class="product-category" style="color:var(--accent); font-size:10px;">${DFUtil.escapeHtml(p.category)}</span>
@@ -295,7 +295,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 productForm.description.value = p.description || '';
                 const sizesInput = document.getElementById('productSizes');
                 if (sizesInput) sizesInput.value = (p.sizes || []).join(', ');
-                
+                const isNewInput = document.getElementById('productIsNew');
+                if (isNewInput) isNewInput.checked = !!p.is_new;
+
                 currentMedia = p.media ? JSON.parse(JSON.stringify(p.media)) : (p.image ? [{ type: 'image', url: p.image }] : []);
                 currentVariants = p.variants ? JSON.parse(JSON.stringify(p.variants)) : [];
                 renderMediaPreview(); renderVariants();
@@ -320,6 +322,8 @@ document.addEventListener('DOMContentLoaded', () => {
             productForm.reset(); productForm.id.value = '';
             const sizesInput = document.getElementById('productSizes');
             if (sizesInput) sizesInput.value = '';
+            const isNewInput = document.getElementById('productIsNew');
+            if (isNewInput) isNewInput.checked = false;
             currentMedia = []; currentVariants = [];
             renderMediaPreview(); renderVariants();
             productModal.classList.add('open');
@@ -327,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         productForm?.addEventListener('submit', async e => {
             e.preventDefault();
-            
+
             const fd = new FormData(productForm);
             const cleanVariants = currentVariants.filter(v => v.name.trim() !== '');
 
@@ -341,23 +345,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 sizes: fd.get('sizes') ? fd.get('sizes').split(',').map(s => s.trim()).filter(Boolean) : [],
                 media: currentMedia,
                 variants: cleanVariants,
-                hidden: false
+                hidden: false,
+                is_new: !!fd.get('is_new')
             };
-            
+
             if (currentMedia.length > 0) {
                 const firstImg = currentMedia.find(m => m.type === 'image');
                 if (firstImg) data.image = firstImg.url;
             }
 
             const existing = products.find(p => p.id === data.id);
-            if (existing) { 
-                data.hidden = existing.hidden; 
-                data.link = existing.link; 
+            if (existing) {
+                data.hidden = existing.hidden;
+                data.link = existing.link;
             }
-            
+
             try {
                 const res = await api('/api/products', { method: 'POST', body: JSON.stringify(data) });
-                
+
                 if (res.success) {
                     DFUtil.toast('Товар сохранен', 'success');
                     await loadData();
@@ -572,18 +577,18 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('pickupBulkBtn')?.addEventListener('click', async () => {
             const text = document.getElementById('pickupBulkText').value.trim();
             if (!text) return;
-            
+
             const btn = document.getElementById('pickupBulkBtn');
             const originalText = btn.textContent;
             btn.textContent = 'Загрузка...';
             btn.disabled = true;
 
             try {
-                const res = await api('/api/pickup/bulk', { 
-                    method: 'POST', 
-                    body: JSON.stringify({ text: text }) 
+                const res = await api('/api/pickup/bulk', {
+                    method: 'POST',
+                    body: JSON.stringify({ text: text })
                 });
-                
+
                 if (res.success) {
                     DFUtil.toast(`Успешно добавлено точек: ${res.total}`, 'success');
                     document.getElementById('pickupBulkText').value = '';
@@ -720,12 +725,12 @@ document.addEventListener('DOMContentLoaded', () => {
         goToLinkBtn?.addEventListener('click', async () => {
             const url = linkInput.value.trim();
             if (!selectedProductForLink) return;
-            
+
             if (selectedProductForLink.link !== url) {
-                await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: url, oldPrice: selectedProductForLink.old_price }) });
+                await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: url, oldPrice: selectedProductForLink.old_price, is_new: !!selectedProductForLink.is_new }) });
                 await loadData();
             }
-            
+
             if (url) window.open(url, '_blank');
             linkModal.classList.remove('open');
         });
@@ -733,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
         deleteLinkBtn?.addEventListener('click', async () => {
             if (!selectedProductForLink) return;
             linkInput.value = '';
-            await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: '', oldPrice: selectedProductForLink.old_price }) });
+            await api('/api/products', { method: 'POST', body: JSON.stringify({ ...selectedProductForLink, link: '', oldPrice: selectedProductForLink.old_price, is_new: !!selectedProductForLink.is_new }) });
             await loadData();
             linkModal.classList.remove('open');
         });

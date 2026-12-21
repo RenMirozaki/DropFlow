@@ -212,7 +212,7 @@ app.get('/api/products', async (req, res) => {
 });
 
 app.post('/api/products', requireAdmin, async (req, res) => {
-    const { id, name, category, oldPrice, popular, image, description, hidden, variants, sizes, link, media } = req.body;
+    const { id, name, category, oldPrice, popular, image, description, hidden, variants, sizes, link, media, is_new } = req.body;
     const price = Math.max(1, Math.round(Number(req.body.price) || 0));
     if (!price) return res.status(400).json({ success: false, error: 'Укажите корректную цену' });
     const rating = Math.min(5, Math.max(0, Number(req.body.rating) || 5));
@@ -220,15 +220,16 @@ app.post('/api/products', requireAdmin, async (req, res) => {
     const variantsJson = variants ? JSON.stringify(variants) : '[]';
     const sizesJson = sizes ? JSON.stringify(sizes) : '[]';
     const mediaJson = media ? JSON.stringify(media) : '[]';
-    
+    const isNew = !!is_new;
+
     try {
         if (id) {
-            await db.query(`UPDATE products SET name=$1, category=$2, price=$3, old_price=$4, rating=$5, popular=$6, image=$7, description=$8, hidden=$9, variants=$10, sizes=$11, link=$12, media=$13 WHERE id=$14`,
-                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson, id]);
+            await db.query(`UPDATE products SET name=$1, category=$2, price=$3, old_price=$4, rating=$5, popular=$6, image=$7, description=$8, hidden=$9, variants=$10, sizes=$11, link=$12, media=$13, is_new=$14 WHERE id=$15`,
+                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson, isNew, id]);
         } else {
-            await db.query(`INSERT INTO products (name, category, price, old_price, rating, popular, image, description, hidden, variants, sizes, link, media)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson]);
+            await db.query(`INSERT INTO products (name, category, price, old_price, rating, popular, image, description, hidden, variants, sizes, link, media, is_new)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+                [name, category, price, safeOldPrice, rating, popular, image, description, hidden, variantsJson, sizesJson, link, mediaJson, isNew]);
         }
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: err.message }); }
@@ -450,7 +451,6 @@ app.post('/api/order', orderLimiter, [
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
             [name, phone, email || (user ? user.email : null), address, comment || null, JSON.stringify(validItems), calculatedTotal, 'active', 'pending', user ? user.login : null]);
         const orderId = result.rows[0].id;
-        await tgNotify(`🛒 *Новый заказ №${orderId}*\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n💰 Сумма: ${calculatedTotal} ₽`);
         res.status(200).json({ success: true, orderId, total: calculatedTotal });
     } catch (err) {
         console.error('Ошибка сохранения заказа:', err);
