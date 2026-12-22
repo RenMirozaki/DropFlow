@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Оплата — DropFlow</title>
-    <!-- Логотип во вкладке (favicon) -->
     <link rel="icon" type="image/png" href="images/logo.png">
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
@@ -22,6 +21,15 @@
 
             <div id="payStatus" style="text-align:center; padding:20px 0;">
                 <p style="color:var(--text-2);">Загрузка статуса заказа...</p>
+            </div>
+
+            <div id="payFallback" style="display:none; text-align:center; padding:16px; margin-top:16px; background: rgba(232, 176, 106, 0.12); border: 1px solid var(--accent); border-radius: 12px;">
+                <p style="color: var(--accent); font-weight: 600; font-size: 15px; margin-bottom: 8px;">⚠️ Оплата временно недоступна</p>
+                <p style="color: var(--text-2); font-size: 13px; margin-bottom: 12px;">ЮKassa временно не работает. Для оплаты напишите нам в ВКонтакте.</p>
+                <a href="https://vk.com/mirozak" target="_blank" style="display: inline-flex; align-items: center; gap: 8px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; padding: 10px 18px; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;">
+                    <img src="images/vk_icon.png" alt="ВК" style="width: 24px; height: 24px; object-fit: contain;">
+                    Написать в ВК
+                </a>
             </div>
 
             <div style="display:flex; gap:10px; margin-top:24px; justify-content:center;">
@@ -43,12 +51,17 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const box = document.getElementById('payStatus');
+        const fallback = document.getElementById('payFallback');
         const params = new URLSearchParams(window.location.search);
         const orderId = params.get('orderId');
         let pollInterval = null;
 
         function render(o) {
-            if (!o) { box.innerHTML = '<p style="color:var(--danger);">Заказ не найден</p>'; return; }
+            if (!o) {
+                box.innerHTML = '<p style="color:var(--danger);">Заказ не найден</p>';
+                fallback.style.display = 'block';
+                return;
+            }
 
             const payLabels = {
                 'pending': ['⏳ Оплата не завершена', 'Оплатите заказ — обычно это занимает пару минут.'],
@@ -57,7 +70,6 @@
             };
             const [title, sub] = payLabels[o.payment_status] || ['Статус неизвестен', ''];
 
-            // Автоочистка корзины при успешной оплате
             if (o.payment_status === 'paid') {
                 Store.setCart([]);
                 const cartCount = document.getElementById('cartCount');
@@ -71,16 +83,22 @@
                 <p style="color:var(--text-2); font-size:13px;">${sub}</p>
                 <p style="color:var(--text-3); font-size:12px; margin-top:14px;">Статус доставки: ${o.status === 'active' ? 'Оформлен' : o.status}</p>
             `;
+
+            // Показываем плашку "временно недоступно", если оплата ещё pending
+            fallback.style.display = (o.payment_status === 'pending') ? 'block' : 'none';
         }
 
         async function check() {
-            if (!orderId) { box.innerHTML = '<p style="color:var(--danger);">Заказ не указан</p>'; return; }
+            if (!orderId) {
+                box.innerHTML = '<p style="color:var(--danger);">Заказ не указан</p>';
+                fallback.style.display = 'block';
+                return;
+            }
             try {
                 const res = await fetch('/api/payment-status/' + orderId);
                 const data = await res.json();
                 render(data.order);
 
-                // Автоопрос: если оплачен или отменён — прекращаем
                 if (data.order && (data.order.payment_status === 'paid' || data.order.payment_status === 'canceled')) {
                     if (pollInterval) {
                         clearInterval(pollInterval);
@@ -89,6 +107,7 @@
                 }
             } catch (e) {
                 box.innerHTML = '<p style="color:var(--danger);">Ошибка загрузки статуса</p>';
+                fallback.style.display = 'block';
             }
         }
 
